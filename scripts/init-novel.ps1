@@ -1,12 +1,13 @@
 $ErrorActionPreference = "Stop"
 
 function Show-Usage {
-    Write-Host "Usage: init-novel.bat <novel-name> [--workspace <path>] [--clean]" -ForegroundColor Yellow
+    Write-Host "Usage: init-novel.bat <novel-name> [--workspace <path>] [--mode new|continuation] [--clean]" -ForegroundColor Yellow
     Write-Host ""
     Write-Host "Initialize a ximen-aimazi workspace for a novel." -ForegroundColor Cyan
     Write-Host ""
     Write-Host "Options:" -ForegroundColor Cyan
     Write-Host "  --workspace  Target workspace directory. Defaults to a sibling of this skill directory"
+    Write-Host "  --mode       new (default) or continuation; continuation adds CP1-CP3 templates"
     Write-Host "  --clean      Overwrite project-level scaffold files in the target workspace"
     Write-Host "  -h, --help   Show this help message"
 }
@@ -75,6 +76,7 @@ function Write-TemplateFile([string]$TemplateRelativePath, [string]$DestinationP
 
 $NovelName = $null
 $WorkspaceArg = $null
+$Mode = "new"
 $Clean = $false
 $ShowHelp = $false
 
@@ -93,6 +95,16 @@ for ($Index = 0; $Index -lt $args.Count; $Index++) {
                 exit 1
             }
             $WorkspaceArg = $args[$Index]
+            continue
+        }
+        "--mode" {
+            $Index++
+            if ($Index -ge $args.Count) {
+                Write-Host "[error] --mode requires new or continuation." -ForegroundColor Red
+                Show-Usage
+                exit 1
+            }
+            $Mode = $args[$Index]
             continue
         }
         default {
@@ -115,6 +127,10 @@ if ($ShowHelp) {
 if (-not $NovelName) {
     Write-Host "[error] Novel name is required." -ForegroundColor Red
     Show-Usage
+    exit 1
+}
+if ($Mode -notin @('new', 'continuation')) {
+    Write-Host "[error] --mode must be new or continuation." -ForegroundColor Red
     exit 1
 }
 
@@ -160,6 +176,7 @@ $WorldDir = Join-Path $SettingsDir $WorldDirName
 $CharacterDir = Join-Path $SettingsDir $CharacterDirName
 $SessionFile = Join-Path $WorkspaceDir "SESSION.md"
 $NovelNameFile = Join-Path $WorkspaceDir ".novel-name"
+$ModeFile = Join-Path $WorkspaceDir ".novel-mode"
 $PromptFile = Join-Path $SettingsDir $PromptFileName
 $ProjectStatusFile = Join-Path $MemoryDir "project_status.md"
 
@@ -173,6 +190,15 @@ if (-not $Clean -and $ExistingNovelName -and $ExistingNovelName -ne $NovelName) 
     exit 1
 }
 
+$ExistingMode = ""
+if (Test-Path -LiteralPath $ModeFile) {
+    $ExistingMode = (Get-Content -LiteralPath $ModeFile -TotalCount 1).Trim()
+}
+if (-not $Clean -and $ExistingMode -and $ExistingMode -ne $Mode) {
+    Write-Host "[error] Workspace mode is '$ExistingMode'. Re-run with --clean to switch to '$Mode'." -ForegroundColor Red
+    exit 1
+}
+
 Write-Host ""
 Write-Host "=======================================" -ForegroundColor Cyan
 Write-Host "  ximen-aimazi workspace init" -ForegroundColor Cyan
@@ -181,6 +207,7 @@ Write-Host ""
 Write-Host "  novel: $NovelName"
 Write-Host "  workspace: $WorkspaceDir"
 Write-Host "  clean: $Clean"
+Write-Host "  mode: $Mode"
 Write-Host ""
 
 foreach ($Directory in @($WorkspaceDir, $OutputDir, $DraftDir, $LearningsDir, $MemoryDir, $TrackingDir, $OutlineDir, $BatchOutlineDir, $SettingsDir, $WorldDir, $CharacterDir)) {
@@ -194,6 +221,7 @@ if ($Clean) {
 }
 
 $TemplateFiles = @(
+    "AGENTS.md",
     ".learnings\CHARACTERS.md",
     ".learnings\LOCATIONS.md",
     ".learnings\PLOT_SUSPENSE.md",
@@ -212,19 +240,32 @@ $TemplateFiles = @(
     "memory\reference_tools.md",
     "memory\reference_templates.md",
     (Join-Path $TrackingDirName "CHAPTERS.md"),
+    (Join-Path $TrackingDirName ((Join-Chars @(35835, 21462, 35760, 24405)) + ".md")),
     (Join-Path $TrackingDirName $PlotThreadFileName),
     (Join-Path $TrackingDirName $TimelineFileName),
     (Join-Path $OutlineDirName $OutlineFileName),
     (Join-Path $OutlineDirName $ChapterPlanFileName),
     (Join-Path $OutlineDirName $OutlineIterationFileName),
     (Join-Path $OutlineDirName $OutlineInterventionFileName),
-    (Join-Path $OutlineDirName $OutlineFreezeFileName),
-    (Join-Path $SettingsDirName $DnaFileName),
-    (Join-Path $SettingsDirName $StyleFingerprintFileName),
-    (Join-Path $SettingsDirName $FrozenCanonFileName),
-    (Join-Path $SettingsDirName $ContinuationDiagnosisFileName),
-    (Join-Path $SettingsDirName $ContinuationPlanFileName)
+    (Join-Path $OutlineDirName $OutlineFreezeFileName)
 )
+
+if ($Mode -eq 'continuation') {
+    $TemplateFiles += @(
+        (Join-Path $SettingsDirName $DnaFileName),
+        (Join-Path $SettingsDirName $StyleFingerprintFileName),
+        (Join-Path $SettingsDirName $FrozenCanonFileName),
+        (Join-Path $SettingsDirName $ContinuationDiagnosisFileName),
+        (Join-Path $SettingsDirName $ContinuationPlanFileName)
+    )
+}
+
+if ($Clean -and $Mode -eq 'new') {
+    foreach ($ContinuationFile in @($DnaFileName, $StyleFingerprintFileName, $FrozenCanonFileName, $ContinuationDiagnosisFileName, $ContinuationPlanFileName)) {
+        $ContinuationPath = Join-Path $SettingsDir $ContinuationFile
+        if (Test-Path -LiteralPath $ContinuationPath) { Remove-Item -LiteralPath $ContinuationPath -Force }
+    }
+}
 
 Write-Step "Syncing project-level templates"
 foreach ($TemplateFile in $TemplateFiles) {
@@ -236,6 +277,7 @@ Write-TemplateFile -TemplateRelativePath "SESSION.md" -DestinationPath $SessionF
 Write-TemplateFile -TemplateRelativePath "memory\project_status.md" -DestinationPath $ProjectStatusFile -NovelName $NovelName -Force:$Clean
 Write-TemplateFile -TemplateRelativePath (Join-Path $SettingsDirName $PromptFileName) -DestinationPath $PromptFile -NovelName $NovelName -Force:$Clean
 Set-Content -LiteralPath $NovelNameFile -Value $NovelName -Encoding utf8
+Set-Content -LiteralPath $ModeFile -Value $Mode -Encoding utf8
 
 foreach ($GitkeepDir in @($OutputDir, $DraftDir, $BatchOutlineDir, $WorldDir, $CharacterDir)) {
     $Gitkeep = Join-Path $GitkeepDir ".gitkeep"

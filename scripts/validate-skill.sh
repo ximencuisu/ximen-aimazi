@@ -80,28 +80,36 @@ test_frontmatter() {
 # Task E1 / 对应 Test-VersionPins
 # ---------------------------------------------------------------------------
 extract_json_version() {
-    sed -nE 's/.*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' "$1" 2>/dev/null | head -n1 || true
+    perl -MJSON::PP -0777 -e 'my $d=decode_json(<>); print $d->{version} // ""' "$1"
 }
 
 test_version_pins() {
-    local expected="2.6.0"
     local meta_path="$ROOT/_meta.json"
     local plugin_path="$ROOT/plugin.json"
     local readme_path="$ROOT/README.md"
+    local changelog_path="$ROOT/CHANGELOG.md"
+    local expected=""
 
     if [[ -f "$meta_path" ]]; then
-        local meta_version
-        meta_version=$(extract_json_version "$meta_path")
-        if [[ "$meta_version" != "$expected" ]]; then
-            add_error "_meta.json version is $meta_version, expected $expected."
+        if ! expected=$(extract_json_version "$meta_path" 2>/dev/null); then
+            add_error "_meta.json is invalid JSON."
+            return
+        fi
+        if [[ ! "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            add_error "_meta.json version is not valid semver: $expected"
+            return
         fi
     else
         add_error "_meta.json is missing."
+        return
     fi
 
     if [[ -f "$plugin_path" ]]; then
         local plugin_version
-        plugin_version=$(extract_json_version "$plugin_path")
+        if ! plugin_version=$(extract_json_version "$plugin_path" 2>/dev/null); then
+            add_error "plugin.json is invalid JSON."
+            return
+        fi
         if [[ "$plugin_version" != "$expected" ]]; then
             add_error "plugin.json version is $plugin_version, expected $expected."
         fi
@@ -115,6 +123,83 @@ test_version_pins() {
         fi
     else
         add_error "README.md is missing."
+    fi
+
+    if [[ -f "$changelog_path" ]]; then
+        grep -qF "## v$expected" "$changelog_path" || add_error "CHANGELOG.md has no section for v$expected."
+    else
+        add_error "CHANGELOG.md is missing."
+    fi
+}
+
+test_skill_size_and_evals() {
+    if [[ ! -f "$ROOT/SKILL.md" ]]; then return; fi
+    local line_count
+    line_count=$(wc -l < "$ROOT/SKILL.md" | tr -d ' ')
+    if (( line_count > 500 )); then
+        add_error "SKILL.md has $line_count lines; keep the routing entrypoint at or below 500 lines."
+    fi
+
+    local py=""
+    if command -v python3 >/dev/null 2>&1; then py="python3"; elif command -v python >/dev/null 2>&1; then py="python"; fi
+    if [[ -z "$py" ]]; then
+        local output
+        if ! output=$(perl -MJSON::PP -e '
+use strict; use warnings;
+my $root = shift;
+sub read_json {
+    my ($path) = @_;
+    open my $fh, "<:raw", $path or die "$path: $!";
+    local $/; return decode_json(<$fh>);
+}
+my ($e, $t);
+eval { $e = read_json("$root/evals/evals.json"); $t = read_json("$root/evals/trigger-evals.json"); 1 }
+    or do { print "invalid eval JSON: $@"; exit 1 };
+my @errs;
+push @errs, "eval skill_name must be ximen-aimazi" unless (($e->{skill_name} // "") eq "ximen-aimazi");
+my %ids;
+for my $x (@{$e->{evals} // []}) {
+    my $id = "$x->{id}";
+    push @errs, "duplicate eval id: $id" if $ids{$id}++;
+    push @errs, "eval needs at least two expectations: $id" if @{$x->{expectations} // []} < 2;
+    for my $path (@{$x->{files} // []}) {
+        push @errs, "eval references missing file: $id -> $path" unless -e "$root/$path";
+    }
+}
+my $positive = grep { (ref($_) eq "HASH") && (($_->{should_trigger} // 0) == 1) } @$t;
+my $negative = grep { (ref($_) eq "HASH") && exists($_->{should_trigger}) && !$_->{should_trigger} } @$t;
+push @errs, "need 8 positive trigger cases; found $positive" if $positive < 8;
+push @errs, "need 8 negative trigger cases; found $negative" if $negative < 8;
+print join("\n", @errs); exit(@errs ? 1 : 0);
+' "$ROOT" 2>&1); then
+            while IFS= read -r line; do [[ -n "$line" ]] && add_error "$line"; done <<< "$output"
+        fi
+        return
+    fi
+
+    local output
+    if ! output=$($py -c 'import json,sys
+root=sys.argv[1]
+with open(root+"/evals/evals.json",encoding="utf-8") as f: e=json.load(f)
+with open(root+"/evals/trigger-evals.json",encoding="utf-8") as f: t=json.load(f)
+errs=[]
+if e.get("skill_name")!="ximen-aimazi": errs.append("eval skill_name must be ximen-aimazi")
+ids=set()
+for x in e.get("evals",[]):
+ i=str(x.get("id",""))
+ if i in ids: errs.append("duplicate eval id: "+i)
+ ids.add(i)
+ if len(x.get("expectations",[]))<2: errs.append("eval needs at least two expectations: "+i)
+ for path in x.get("files",[]):
+  import os
+  if not os.path.exists(os.path.join(root,path)): errs.append("eval references missing file: "+i+" -> "+path)
+p=sum(1 for x in t if x.get("should_trigger") is True)
+n=sum(1 for x in t if x.get("should_trigger") is False)
+if p<8: errs.append(f"need 8 positive trigger cases; found {p}")
+if n<8: errs.append(f"need 8 negative trigger cases; found {n}")
+print("\n".join(errs))
+sys.exit(1 if errs else 0)' "$ROOT" 2>&1); then
+        while IFS= read -r line; do [[ -n "$line" ]] && add_error "$line"; done <<< "$output"
     fi
 }
 
@@ -321,6 +406,10 @@ test_workspace_consistency() {
     if ! grep -qF '冻结检查' "$outline_path"; then
         add_error "assets/workspace/大纲/细纲.md missing '冻结检查' marker (Phase 9 freeze checklist)."
     fi
+
+    [[ -f "$ROOT/assets/workspace/AGENTS.md" ]] || add_error "assets/workspace/AGENTS.md is missing."
+    [[ -f "$ROOT/assets/workspace/SESSION.md" ]] || add_error "assets/workspace/SESSION.md is missing."
+    [[ -f "$ROOT/assets/workspace/追踪/读取记录.md" ]] || add_error "assets/workspace/追踪/读取记录.md is missing."
 }
 
 # ---------------------------------------------------------------------------
@@ -328,6 +417,7 @@ test_workspace_consistency() {
 # ---------------------------------------------------------------------------
 test_frontmatter
 test_version_pins
+test_skill_size_and_evals
 test_no_secondary_skill_doc
 test_agent_metadata
 test_markdown_references

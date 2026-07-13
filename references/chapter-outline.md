@@ -29,7 +29,7 @@
   ↓ (不通过 → 拒绝进入正文)
 进入正文
   ↓
-【记忆写入：CHARACTERS + PLOT_POINTS + SUSPENSE + CHAPTERS + SESSION】
+【记忆写入：CHARACTERS + PLOT_SUSPENSE（关键情节）+ 追踪/伏笔（伏笔状态）+ CHAPTERS + SESSION】
   ↓
 一致性审核（可跳过）
   ↓

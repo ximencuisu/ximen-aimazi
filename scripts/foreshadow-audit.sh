@@ -8,7 +8,7 @@ usage() {
 用法: $(basename "$0") [--workspace <path>] [--current-chapter <int>]
 
 扫描伏笔追踪文件，报告未回收的伏笔条目。
-读取: <workspace>/追踪/伏笔.md 和 <workspace>/.learnings/PLOT_SUSPENSE.md
+读取: <workspace>/追踪/伏笔.md；旧项目缺少账本时回退读取 .learnings/PLOT_SUSPENSE.md
 当前章节默认从 <workspace>/追踪/CHAPTERS.md 自动推断，可用 --current-chapter 指定。
 退出码: 0 = 无超期/未回收伏笔；1 = 存在问题。
 EOF
@@ -29,6 +29,10 @@ while [[ $# -gt 0 ]]; do
             shift
             [[ $# -eq 0 ]] && { echo "[错误] --current-chapter 需要一个整数" >&2; usage; exit 2; }
             CURRENT_CHAPTER="$1"
+            if [[ ! "$CURRENT_CHAPTER" =~ ^[1-9][0-9]*$ ]]; then
+                echo "[错误] --current-chapter 必须是正整数" >&2
+                exit 2
+            fi
             shift
             ;;
         -h|--help)
@@ -84,20 +88,20 @@ TMP_UNRESOLVED=$(mktemp)
 TMP_OVERDUE=$(mktemp)
 trap 'rm -f "$TMP_F" "$TMP_S" "$TMP_ALL" "$TMP_UNRESOLVED" "$TMP_OVERDUE"' EXIT
 
-# Parse 追踪/伏笔.md "活跃伏笔" table.
+# Parse 追踪/伏笔.md canonical table; accept the legacy section name for migration.
 # Output TSV: source<TAB>id<TAB>status<TAB>planted_num<TAB>planned_num
 parse_foreshadow_file() {
     local file="$1"
     [ -f "$file" ] || return 0
     awk -F'|' '
-        /^\s*##\s*活跃伏笔/ { in_active = 1; next }
+        /^\s*##\s*(活跃伏笔|伏笔状态表)/ { in_active = 1; next }
         /^\s*##\s/ { in_active = 0; next }
         !in_active { next }
         !/^\s*\|/ { next }
         /^\s*\|[\s\-:|]+\|\s*$/ { next }
         {
-            if (NF < 7) next
-            id = $2; planted = $4; planned = $5; status = $7
+            if (NF < 8) next
+            id = $2; planted = $4; planned = $5; status = (NF >= 9 ? $7 : $6)
             gsub(/^[ \t]+|[ \t]+$/, "", id)
             gsub(/^[ \t]+|[ \t]+$/, "", planted)
             gsub(/^[ \t]+|[ \t]+$/, "", planned)
@@ -110,6 +114,30 @@ parse_foreshadow_file() {
     ' "$file" > "$TMP_F"
 }
 
+# Require the canonical active section plus its seven-column header/separator.
+# A damaged canonical ledger must not be treated as an intentionally empty one.
+validate_foreshadow_schema() {
+    local file="$1"
+    [ -f "$file" ] || return 0
+    awk -F'|' '
+        /^[[:space:]]*##[[:space:]]*(活跃伏笔|伏笔状态表)[[:space:]]*$/ { in_active = 1; seen_section = 1; next }
+        /^[[:space:]]*##[[:space:]]/ { in_active = 0; next }
+        !in_active || !/^[[:space:]]*\|/ { next }
+        /^[[:space:]]*\|[[:space:]\-:|]+\|[[:space:]]*$/ { if (seen_header) seen_separator = 1; next }
+        {
+            for (i = 2; i <= NF - 1; i++) { gsub(/^[ \t]+|[ \t]+$/, "", $i) }
+            if (!seen_header) {
+                if (NF >= 9 && $2 == "ID" && $3 == "伏笔内容" && $4 == "埋设章节" && $5 == "预计回收" && $6 == "相关角色" && $7 == "状态" && $8 == "备注") { columns = 7; seen_header = 1 }
+                else if (NF == 8 && $2 == "ID" && $3 == "伏笔内容" && $4 == "埋设章节" && ($5 == "预计回收" || $5 == "预计回收章节") && $6 ~ /^状态(\{.*\})?$/ && ($7 == "备注" || $7 ~ /^重要度(\{.*\})?$/)) { columns = 6; seen_header = 1 }
+                else bad = 1
+                next
+            }
+            if (NF < columns + 2 || $2 == "") bad = 1
+        }
+        END { exit !(seen_section && seen_header && seen_separator && !bad) }
+    ' "$file"
+}
+
 # Parse .learnings/PLOT_SUSPENSE.md blocks (### [ID] ...).
 parse_plot_suspense_file() {
     local file="$1"
@@ -120,6 +148,7 @@ parse_plot_suspense_file() {
     fi
     perl -CSDA -0777 -ne '
         use utf8;
+        s/<!--.*?-->//sg;
         while (/^###\s+\[([^\]]+)\][^\n]*\r?\n(.*?)(?=^###\s+\[|\z)/gms) {
             my $id = $1;
             my $body = $2;
@@ -135,14 +164,19 @@ parse_plot_suspense_file() {
     ' "$file" > "$TMP_S"
 }
 
+if [ -f "$FORESHADOW_FILE" ] && ! validate_foreshadow_schema "$FORESHADOW_FILE"; then
+    echo "[错误] canonical 伏笔账本结构无法识别: $FORESHADOW_FILE" >&2
+    exit 2
+fi
 parse_foreshadow_file "$FORESHADOW_FILE"
-parse_plot_suspense_file "$PLOT_SUSPENSE_FILE"
-
 count_f=$(wc -l < "$TMP_F" | tr -d ' ')
+if [ ! -f "$FORESHADOW_FILE" ]; then
+    parse_plot_suspense_file "$PLOT_SUSPENSE_FILE"
+fi
 count_s=$(wc -l < "$TMP_S" | tr -d ' ')
 
 echo "从 伏笔.md 解析:           $count_f 条"
-echo "从 PLOT_SUSPENSE.md 解析:   $count_s 条"
+echo "从旧版兼容入口解析:         $count_s 条"
 echo ""
 
 cat "$TMP_F" "$TMP_S" > "$TMP_ALL"
@@ -189,41 +223,6 @@ else
     while IFS=$'\t' read -r src id status planted planned; do
         echo "  [$src] $id | planned=$planned | current=$CURRENT_CHAPTER | status=$status"
     done < "$TMP_OVERDUE"
-fi
-echo ""
-
-# Cross-file inconsistency: same ID appearing with different statuses.
-echo "========================================"
-echo "  跨文件状态不一致 (Inconsistency)"
-echo "========================================"
-inconsistent_count=0
-# Collect unique (id, status) pairs, then find IDs with more than one distinct status.
-inconsistent_ids=$(awk -F'\t' '{print $2 "\t" $3}' "$TMP_ALL" \
-    | sort -u \
-    | awk -F'\t' '{cnt[$1]++; if (st[$1]=="") st[$1]=$2; else if (st[$1]!=$2) diff[$1]=st[$1]" / "$2} END {for (k in diff) print k"\t"diff[k]}')
-if [ -z "$inconsistent_ids" ]; then
-    echo "  (无)"
-else
-    echo "$inconsistent_ids" | while IFS=$'\t' read -r id statuses; do
-        echo "  $id | statuses: $statuses"
-    done
-    inconsistent_count=$(echo "$inconsistent_ids" | wc -l | tr -d ' ')
-fi
-echo ""
-
-# Single-file-only IDs (informational).
-echo "========================================"
-echo "  单文件独有 ID (Informational)"
-echo "========================================"
-ids_f=$(awk -F'\t' '{print $2}' "$TMP_F" | sort -u)
-ids_s=$(awk -F'\t' '{print $2}' "$TMP_S" | sort -u)
-only_f=$(comm -23 <(echo "$ids_f") <(echo "$ids_s"))
-only_s=$(comm -13 <(echo "$ids_f") <(echo "$ids_s"))
-if [ -z "$only_f" ] && [ -z "$only_s" ]; then
-    echo "  (完全匹配)"
-else
-    [ -n "$only_f" ] && echo "  仅在 伏笔.md:           $(echo "$only_f" | tr '\n' ' ')"
-    [ -n "$only_s" ] && echo "  仅在 PLOT_SUSPENSE.md: $(echo "$only_s" | tr '\n' ' ')"
 fi
 echo ""
 

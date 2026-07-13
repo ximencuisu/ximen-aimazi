@@ -25,6 +25,7 @@ usage() {
 
 选项:
   --workspace <path>    目标工作区目录，默认创建在本 skill 目录的同级目录
+  --mode <模式>         new（默认）或 continuation；后者增加 CP1-CP3 模板
   --clean               覆盖目标工作区内的项目级脚手架文件
   -h, --help            显示此帮助信息
 
@@ -86,12 +87,17 @@ write_template_file() {
     dest_dir="$(dirname "$dest")"
     mkdir -p "$dest_dir"
 
-    sed "s/__NOVEL_NAME__/$NOVEL_NAME/g" "$src" > "$dest"
+    local escaped_name="$NOVEL_NAME"
+    escaped_name=${escaped_name//\\/\\\\}
+    escaped_name=${escaped_name//&/\\&}
+    escaped_name=${escaped_name//|/\\|}
+    sed "s|__NOVEL_NAME__|$escaped_name|g" "$src" > "$dest"
 }
 
 NOVEL_NAME=""
 WORKSPACE_ARG=""
 CLEAN=false
+MODE="new"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -107,6 +113,16 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             WORKSPACE_ARG="$1"
+            shift
+            ;;
+        --mode)
+            shift
+            if [[ $# -eq 0 ]]; then
+                log_error "--mode 需要 new 或 continuation"
+                usage
+                exit 1
+            fi
+            MODE="$1"
             shift
             ;;
         -h|--help)
@@ -136,6 +152,10 @@ if [ -z "$NOVEL_NAME" ]; then
     usage
     exit 1
 fi
+if [[ "$MODE" != "new" && "$MODE" != "continuation" ]]; then
+    log_error "--mode 必须是 new 或 continuation"
+    exit 1
+fi
 
 if [ -n "$WORKSPACE_ARG" ]; then
     WORKSPACE_DIR="$(resolve_workspace "$WORKSPACE_ARG")"
@@ -154,6 +174,7 @@ WORLD_DIR="$SETTINGS_DIR/世界观"
 CHARACTER_DIR="$SETTINGS_DIR/角色"
 SESSION_FILE="$WORKSPACE_DIR/SESSION.md"
 NOVEL_NAME_FILE="$WORKSPACE_DIR/.novel-name"
+MODE_FILE="$WORKSPACE_DIR/.novel-mode"
 PROMPT_FILE="$SETTINGS_DIR/提示词.md"
 PROJECT_STATUS_FILE="$MEMORY_DIR/project_status.md"
 
@@ -167,6 +188,15 @@ if [ "$CLEAN" != true ] && [ -n "$EXISTING_NOVEL_NAME" ] && [ "$EXISTING_NOVEL_N
     exit 1
 fi
 
+EXISTING_MODE=""
+if [ -f "$MODE_FILE" ]; then
+    EXISTING_MODE="$(head -n 1 "$MODE_FILE")"
+fi
+if [ "$CLEAN" != true ] && [ -n "$EXISTING_MODE" ] && [ "$EXISTING_MODE" != "$MODE" ]; then
+    log_error "当前工作区模式为 $EXISTING_MODE。切换为 $MODE 需要追加 --clean。"
+    exit 1
+fi
+
 echo ""
 echo -e "${CYAN}=======================================${NC}"
 echo -e "${CYAN}  ximen-aimazi workspace init${NC}"
@@ -175,11 +205,13 @@ echo ""
 echo -e "  小说名称: ${GREEN}《${NOVEL_NAME}》${NC}"
 echo -e "  工作区: ${GREEN}${WORKSPACE_DIR}${NC}"
 echo -e "  覆盖脚手架: $([ "$CLEAN" = true ] && echo "是" || echo "否")"
+echo -e "  模式: ${GREEN}${MODE}${NC}"
 echo ""
 
 mkdir -p "$WORKSPACE_DIR" "$OUTPUT_DIR" "$DRAFT_DIR" "$LEARNINGS_DIR" "$MEMORY_DIR" "$TRACKING_DIR" "$OUTLINE_DIR" "$BATCH_OUTLINE_DIR" "$SETTINGS_DIR" "$WORLD_DIR" "$CHARACTER_DIR"
 
 log_step "同步项目级模板"
+copy_template "AGENTS.md"
 copy_template ".learnings/CHARACTERS.md"
 copy_template ".learnings/LOCATIONS.md"
 copy_template ".learnings/PLOT_SUSPENSE.md"
@@ -198,6 +230,7 @@ copy_template "memory/user_profile.md"
 copy_template "memory/reference_tools.md"
 copy_template "memory/reference_templates.md"
 copy_template "追踪/CHAPTERS.md"
+copy_template "追踪/读取记录.md"
 copy_template "追踪/伏笔.md"
 copy_template "追踪/时间线.md"
 copy_template "大纲/大纲.md"
@@ -205,17 +238,23 @@ copy_template "大纲/细纲.md"
 copy_template "大纲/细纲迭代记录.md"
 copy_template "大纲/细纲干预决策.md"
 copy_template "大纲/细纲冻结清单.md"
-copy_template "设定/作品DNA.md"
-copy_template "设定/风格指纹.md"
-copy_template "设定/不可改动清单.md"
-copy_template "设定/续写诊断.md"
-copy_template "设定/续写方案.md"
+if [ "$MODE" = "continuation" ]; then
+    copy_template "设定/作品DNA.md"
+    copy_template "设定/风格指纹.md"
+    copy_template "设定/不可改动清单.md"
+    copy_template "设定/续写诊断.md"
+    copy_template "设定/续写方案.md"
+fi
+if [ "$CLEAN" = true ] && [ "$MODE" = "new" ]; then
+    rm -f "$SETTINGS_DIR/作品DNA.md" "$SETTINGS_DIR/风格指纹.md" "$SETTINGS_DIR/不可改动清单.md" "$SETTINGS_DIR/续写诊断.md" "$SETTINGS_DIR/续写方案.md"
+fi
 
 log_step "写入会话与提示词入口"
 write_template_file "SESSION.md" "$SESSION_FILE"
 write_template_file "memory/project_status.md" "$PROJECT_STATUS_FILE"
 write_template_file "设定/提示词.md" "$PROMPT_FILE"
 printf '%s\n' "$NOVEL_NAME" > "$NOVEL_NAME_FILE"
+printf '%s\n' "$MODE" > "$MODE_FILE"
 
 for gitkeep_dir in "$OUTPUT_DIR" "$DRAFT_DIR" "$BATCH_OUTLINE_DIR" "$WORLD_DIR" "$CHARACTER_DIR"; do
     if [ ! -f "$gitkeep_dir/.gitkeep" ]; then

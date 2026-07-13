@@ -14,7 +14,15 @@ EOF
 }
 
 count_han_chars() {
-    perl -CSDA -0ne 'my $count = () = $_ =~ /\p{Han}/g; print $count;' "$1"
+    perl -CSDA -0ne '
+        my $text = $_;
+        $text =~ s/\A\s*---\s*\R.*?\R---\s*\R//s;
+        $text =~ s/<!--.*?-->//sg;
+        $text =~ s/^\s{0,3}#{1,6}\s+.*$//mg;
+        $text =~ s/^\s*>\s*(?:\*\*.*|\s{2,}-.*)$//mg;
+        my $count = () = $text =~ /[\x{3400}-\x{9FFF}\x{F900}-\x{FAFF}]/g;
+        print $count;
+    ' "$1"
 }
 
 if ! command -v perl >/dev/null 2>&1; then
@@ -62,6 +70,7 @@ legacy_dir="$WORKSPACE/output"
 report_dir="$WORKSPACE/output"
 report_file="$report_dir/字数统计.md"
 detail_file="$(mktemp)"
+seen_file="$(mktemp)"
 
 mkdir -p "$report_dir"
 
@@ -87,8 +96,19 @@ collect_dir() {
         [ -f "$file" ] || continue
 
         local filename
+        local key
         local chars
         filename="$(basename "$file")"
+        if [[ "$filename" =~ ^第[[:space:]]*([0-9]+)[[:space:]]*章 ]]; then
+            key="chapter:$((10#${BASH_REMATCH[1]}))"
+        else
+            key="file:$filename"
+        fi
+        if grep -Fqx -- "$key" "$seen_file"; then
+            echo "[$label] 跳过重复章节: $filename"
+            continue
+        fi
+        printf '%s\n' "$key" >> "$seen_file"
         chars="$(count_han_chars "$file")"
 
         chapter_count=$((chapter_count + 1))
@@ -150,7 +170,7 @@ fi
     echo "| 100万字 | ${pct_100}% |"
 } > "$report_file"
 
-rm -f "$detail_file"
+rm -f "$detail_file" "$seen_file"
 
 echo ""
 echo "========================================"

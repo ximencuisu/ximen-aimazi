@@ -73,17 +73,39 @@ if (-not (Test-Path -LiteralPath $ReportDir)) {
     New-Item -ItemType Directory -Path $ReportDir -Force | Out-Null
 }
 
-$ChapterFiles = @()
-if (Test-Path -LiteralPath $DraftDir) {
-    $ChapterFiles += Get-ChildItem -LiteralPath $DraftDir -Filter $ChapterPattern -File -ErrorAction SilentlyContinue |
-        ForEach-Object { [PSCustomObject]@{ File = $_; Source = "draft" } }
-}
-if (Test-Path -LiteralPath $LegacyOutputDir) {
-    $ChapterFiles += Get-ChildItem -LiteralPath $LegacyOutputDir -Filter $ChapterPattern -File -ErrorAction SilentlyContinue |
-        ForEach-Object { [PSCustomObject]@{ File = $_; Source = "output-legacy" } }
+$ChapterFilesByKey = @{}
+
+function Get-ChapterKey([System.IO.FileInfo]$File) {
+    if ($File.BaseName -match ([regex]::Escape($ChapterPrefix) + '\s*(\d+)\s*' + [char]0x7AE0)) {
+        return "chapter:$([int]$Matches[1])"
+    }
+    return "file:$($File.Name.ToLowerInvariant())"
 }
 
-$ChapterFiles = $ChapterFiles | Sort-Object Source, { $_.File.Name }
+function Get-CountableText([string]$Content) {
+    # Frontmatter, HTML comments and Markdown headings are metadata, not chapter prose.
+    $text = [regex]::Replace($Content, '(?s)\A\s*---\s*\r?\n.*?\r?\n---\s*\r?\n', '')
+    $text = [regex]::Replace($text, '(?s)<!--.*?-->', '')
+    $text = [regex]::Replace($text, '(?m)^\s{0,3}#{1,6}\s+.*$', '')
+    $text = [regex]::Replace($text, '(?m)^\s*>\s*(?:\*\*.*|\s{2,}-.*)$', '')
+    return $text
+}
+
+if (Test-Path -LiteralPath $DraftDir) {
+    Get-ChildItem -LiteralPath $DraftDir -Filter $ChapterPattern -File -ErrorAction SilentlyContinue | ForEach-Object {
+        $ChapterFilesByKey[(Get-ChapterKey $_)] = [PSCustomObject]@{ File = $_; Source = "draft" }
+    }
+}
+if (Test-Path -LiteralPath $LegacyOutputDir) {
+    Get-ChildItem -LiteralPath $LegacyOutputDir -Filter $ChapterPattern -File -ErrorAction SilentlyContinue | ForEach-Object {
+        $key = Get-ChapterKey $_
+        if (-not $ChapterFilesByKey.ContainsKey($key)) {
+            $ChapterFilesByKey[$key] = [PSCustomObject]@{ File = $_; Source = "output-legacy" }
+        }
+    }
+}
+
+$ChapterFiles = @($ChapterFilesByKey.Values) | Sort-Object { $_.File.Name }
 $Rows = @()
 $TotalChars = 0
 
@@ -99,7 +121,8 @@ Write-Host ""
 foreach ($Entry in $ChapterFiles) {
     $File = $Entry.File
     $Content = Get-Content -LiteralPath $File.FullName -Raw -Encoding UTF8
-    $Count = [regex]::Matches($Content, "[\u3400-\u9FFF]").Count
+    $CountableText = Get-CountableText $Content
+    $Count = [regex]::Matches($CountableText, "[\u3400-\u9FFF\uF900-\uFAFF]").Count
     $TotalChars += $Count
     $Rows += [PSCustomObject]@{
         Source = $Entry.Source
@@ -118,7 +141,7 @@ $Percent100 = if ($TotalChars -gt 0) { [math]::Floor($TotalChars * 100 / 1000000
 $Lines = @(
     "# Character Count Report",
     "",
-    "> Scope: primary draft directory chapter files; legacy-compatible with `output/` chapter files.",
+    "> Scope: prefer draft chapters; use legacy output only when the same chapter number is absent.",
     "",
     "## Summary",
     "",

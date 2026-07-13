@@ -3,8 +3,8 @@
 function Show-Usage {
     Write-Host "Usage: foreshadow-audit.ps1 [-Workspace <path>] [-CurrentChapter <int>]" -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "Scan foreshadow tracking files and report unresolved items."
-    Write-Host "Reads:  <workspace>/追踪/伏笔.md  and  <workspace>/.learnings/PLOT_SUSPENSE.md"
+    Write-Host "Scan the canonical foreshadow ledger and report unresolved items."
+    Write-Host "Reads: <workspace>/追踪/伏笔.md; legacy fallback: .learnings/PLOT_SUSPENSE.md"
     Write-Host "Current chapter auto-detected from <workspace>/追踪/CHAPTERS.md unless -CurrentChapter given."
     Write-Host "Exit code: 0 = no overdue/unresolved foreshadows; 1 = issues found; 2 = usage error."
 }
@@ -22,9 +22,10 @@ function Join-Chars([int[]]$Codes) {
 }
 
 # Chinese string constants built from code points to avoid encoding issues on PowerShell 5.x.
-$TraceDirName       = Join-Chars @(36844, 36394)                    # 追踪
+$TraceDirName       = Join-Chars @(36861, 36394)                    # 追踪
 $ForeshadowBaseName = Join-Chars @(20239, 31508)                     # 伏笔
-$ActiveSectionName  = Join-Chars @(27963, 36291) + $ForeshadowBaseName  # 活跃伏笔
+$ActiveSectionName  = (Join-Chars @(27963, 36291)) + $ForeshadowBaseName  # 活跃伏笔
+$LegacySectionName  = $ForeshadowBaseName + (Join-Chars @(29366, 24577, 34920)) # 伏笔状态表
 
 # Field markers for PLOT_SUSPENSE.md blocks.
 $DoubleStar = '*' + '*'
@@ -50,12 +51,13 @@ function Parse-ForeshadowFile([string]$Path) {
     $lines = $content -split "`r?`n"
     $inActive = $false
     foreach ($line in $lines) {
-        if ($line -match ('^\s*##\s*' + [regex]::Escape($ActiveSectionName))) { $inActive = $true; continue }
+        if ($line -match ('^\s*##\s*(?:' + [regex]::Escape($ActiveSectionName) + '|' + [regex]::Escape($LegacySectionName) + ')')) { $inActive = $true; continue }
         if ($line -match '^\s*##\s') { $inActive = $false; continue }
         if (-not $inActive) { continue }
         if ($line -notmatch '^\s*\|') { continue }
         if ($line -match '^\s*\|[\s\-:|]+\|\s*$') { continue }
-        $cols = ($line -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+        $row = $line.Trim().Trim('|')
+        $cols = @($row -split '\|' | ForEach-Object { $_.Trim() })
         if ($cols.Count -lt 6) { continue }
         $id = $cols[0]
         if ($id -eq 'ID') { continue }
@@ -68,11 +70,52 @@ function Parse-ForeshadowFile([string]$Path) {
             PlantedRaw  = $cols[2]
             PlannedChap = (ConvertTo-ChapterNumber $cols[3])
             PlannedRaw  = $cols[3]
-            Status      = $cols[5]
-            Remarks     = if ($cols.Count -ge 7) { $cols[6] } else { '' }
+            Status      = if ($cols.Count -ge 7) { $cols[5] } else { $cols[4] }
+            Remarks     = if ($cols.Count -ge 7) { $cols[6] } else { $cols[5] }
         }
     }
     return $items
+}
+
+# A canonical ledger must contain the active section and its seven-column table.
+# This distinguishes a valid empty ledger from a damaged file that merely parses to zero rows.
+function Test-ForeshadowSchema([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return $true }
+    $content = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    $content = [regex]::Replace($content, '(?s)<!--.*?-->', '')
+    $lines = $content -split "`r?`n"
+    $inActive = $false; $seenSection = $false; $seenHeader = $false; $seenSeparator = $false
+    $expected = @('ID', $HeaderSkipPattern, (Join-Chars @(22475,35774,31456,33410)), (Join-Chars @(39044,35745,22238,25910)), (Join-Chars @(30456,20851,35282,33394)), (Join-Chars @(29366,24577)), (Join-Chars @(22791,27880)))
+    $plantedHeader = Join-Chars @(22475,35774,31456,33410)
+    $plannedHeader = Join-Chars @(39044,35745,22238,25910)
+    $legacyPlannedHeader = $plannedHeader + (Join-Chars @(31456,33410))
+    $statusHeader = Join-Chars @(29366,24577)
+    $remarksHeader = Join-Chars @(22791,27880)
+    $importanceHeader = Join-Chars @(37325,35201,24230)
+    $columnCount = 0
+    foreach ($line in $lines) {
+        if ($line -match ('^\s*##\s*(?:' + [regex]::Escape($ActiveSectionName) + '|' + [regex]::Escape($LegacySectionName) + ')\s*$')) { $inActive = $true; $seenSection = $true; continue }
+        if ($line -match '^\s*##\s') { $inActive = $false; continue }
+        if (-not $inActive -or $line -notmatch '^\s*\|') { continue }
+        if ($line -match '^\s*\|[\s\-:|]+\|\s*$') { if ($seenHeader) { $seenSeparator = $true }; continue }
+        $cols = @($line.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+        if (-not $seenHeader) {
+            if ($cols.Count -ge 7) {
+                $columnCount = 7
+                for ($i = 0; $i -lt 7; $i++) { if ($cols[$i] -ne $expected[$i]) { return $false } }
+            } elseif ($cols.Count -eq 6) {
+                $columnCount = 6
+                if ($cols[0] -ne 'ID' -or $cols[1] -ne $HeaderSkipPattern -or $cols[2] -ne $plantedHeader) { return $false }
+                if ($cols[3] -ne $plannedHeader -and $cols[3] -ne $legacyPlannedHeader) { return $false }
+                if ($cols[4] -notmatch ('^' + [regex]::Escape($statusHeader) + '(?:\{.*\})?$')) { return $false }
+                if ($cols[5] -ne $remarksHeader -and $cols[5] -notmatch ('^' + [regex]::Escape($importanceHeader) + '(?:\{.*\})?$')) { return $false }
+            } else { return $false }
+            $seenHeader = $true
+            continue
+        }
+        if ($cols.Count -lt $columnCount -or [string]::IsNullOrWhiteSpace($cols[0])) { return $false }
+    }
+    return ($seenSection -and $seenHeader -and $seenSeparator)
 }
 
 # Parse the active suspense blocks in .learnings/PLOT_SUSPENSE.md.
@@ -80,6 +123,7 @@ function Parse-PlotSuspenseFile([string]$Path) {
     $items = @()
     if (-not (Test-Path -LiteralPath $Path)) { return $items }
     $content = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    $content = [regex]::Replace($content, '(?s)<!--.*?-->', '')
     $blockMatches = [regex]::Matches($content, '(?ms)^###\s+\[([^\]]+)\][^\n]*\r?\n(.*?)(?=^###\s+\[|\z)')
     foreach ($bm in $blockMatches) {
         $id = $bm.Groups[1].Value.Trim()
@@ -136,7 +180,12 @@ while ($i -lt $args.Count) {
     if ($arg -eq '-CurrentChapter' -or $arg -eq '-currentchapter' -or $arg -eq '--current-chapter') {
         $i++
         if ($i -ge $args.Count) { Write-Host "[error] -CurrentChapter requires an integer." -ForegroundColor Red; Show-Usage; exit 2 }
-        $CurrentChapter = [int]$args[$i]; $i++; continue
+        $chapterArg = $args[$i]
+        if ($chapterArg -notmatch '^\d+$' -or [int64]$chapterArg -le 0 -or [int64]$chapterArg -gt [int]::MaxValue) {
+            Write-Host "[error] -CurrentChapter must be a positive integer." -ForegroundColor Red
+            exit 2
+        }
+        $CurrentChapter = [int]$chapterArg; $i++; continue
     }
     # Positional: first positional becomes workspace.
     if ($WorkspaceArg -eq ".") { $WorkspaceArg = $arg } else { Write-Host "[error] Unexpected argument: $arg" -ForegroundColor Red; Show-Usage; exit 2 }
@@ -173,11 +222,20 @@ if ($CurrentChapter) {
 }
 Write-Host ""
 
-$fromForeshadow = Parse-ForeshadowFile $ForeshadowFile
-$fromSuspense = Parse-PlotSuspenseFile $PlotSuspenseFile
+$canonicalExists = Test-Path -LiteralPath $ForeshadowFile
+$canonicalSchemaValid = Test-ForeshadowSchema $ForeshadowFile
+if ($canonicalExists -and -not $canonicalSchemaValid) {
+    Write-Host "[error] canonical foreshadow ledger has an unrecognized schema: $ForeshadowFile" -ForegroundColor Red
+    exit 2
+}
+$fromForeshadow = @(Parse-ForeshadowFile $ForeshadowFile)
+$fromSuspense = @()
+if (-not $canonicalExists) {
+    $fromSuspense = @(Parse-PlotSuspenseFile $PlotSuspenseFile)
+}
 
 Write-Host ("parsed from foreshadow.md:      {0} entries" -f $fromForeshadow.Count)
-Write-Host ("parsed from PLOT_SUSPENSE.md:   {0} entries" -f $fromSuspense.Count)
+Write-Host ("parsed from legacy fallback:    {0} entries" -f $fromSuspense.Count)
 Write-Host ""
 
 $all = @()
@@ -199,19 +257,6 @@ if ($CurrentChapter) {
     })
 }
 
-# Cross-file status inconsistency: same ID with different statuses.
-$inconsistent = @()
-$byId = $all | Group-Object -Property ID
-foreach ($g in $byId) {
-    if ($g.Count -lt 2) { continue }
-    $statuses = $g.Group | ForEach-Object { $_.Status } | Sort-Object -Unique
-    if ($statuses.Count -gt 1) { $inconsistent += $g.Group }
-}
-
-$idsF = $fromForeshadow | ForEach-Object { $_.ID }
-$idsS = $fromSuspense | ForEach-Object { $_.ID }
-$onlyF = $idsF | Where-Object { $_ -notin $idsS }
-$onlyS = $idsS | Where-Object { $_ -notin $idsF }
 
 Write-Host "========================================"
 Write-Host "  Unresolved Foreshadows"
@@ -236,29 +281,6 @@ if ($overdue.Count -eq 0) {
     foreach ($o in $overdue) {
         Write-Host ("  [{0}] {1} | planned chapter {2} | current {3} | status={4}" -f $o.Source, $o.ID, $o.PlannedChap, $CurrentChapter, $o.Status) -ForegroundColor Red
     }
-}
-Write-Host ""
-
-Write-Host "========================================"
-Write-Host "  Cross-file Status Inconsistency"
-Write-Host "========================================"
-if ($inconsistent.Count -eq 0) {
-    Write-Host "  (none)" -ForegroundColor Green
-} else {
-    foreach ($ic in $inconsistent) {
-        Write-Host ("  [{0}] {1} | status={2}" -f $ic.Source, $ic.ID, $ic.Status) -ForegroundColor Yellow
-    }
-}
-Write-Host ""
-
-Write-Host "========================================"
-Write-Host "  Single-file-only IDs (informational)"
-Write-Host "========================================"
-if ($onlyF.Count -eq 0 -and $onlyS.Count -eq 0) {
-    Write-Host "  (full match)" -ForegroundColor Green
-} else {
-    if ($onlyF.Count -gt 0) { Write-Host ("  only in foreshadow.md:     {0}" -f ($onlyF -join ', ')) }
-    if ($onlyS.Count -gt 0) { Write-Host ("  only in PLOT_SUSPENSE.md:  {0}" -f ($onlyS -join ', ')) }
 }
 Write-Host ""
 

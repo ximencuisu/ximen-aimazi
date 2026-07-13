@@ -59,23 +59,25 @@ function Test-Frontmatter {
 }
 
 function Test-VersionPins {
-    $expected = '2.6.0'
-
     $metaPath = Join-Path $rootPath '_meta.json'
     $pluginPath = Join-Path $rootPath 'plugin.json'
     $readmePath = Join-Path $rootPath 'README.md'
 
-    if (Test-Path -LiteralPath $metaPath) {
-        $meta = Get-Content -LiteralPath $metaPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($meta.version -ne $expected) {
-            Add-Error "_meta.json version is $($meta.version), expected $expected."
-        }
-    } else {
+    if (-not (Test-Path -LiteralPath $metaPath)) {
         Add-Error '_meta.json is missing.'
+        return
+    }
+    try { $meta = Get-Content -LiteralPath $metaPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+    catch { Add-Error "_meta.json is invalid JSON: $($_.Exception.Message)"; return }
+    $expected = [string]$meta.version
+    if ($expected -notmatch '^\d+\.\d+\.\d+$') {
+        Add-Error "_meta.json version is not valid semver: $expected"
+        return
     }
 
     if (Test-Path -LiteralPath $pluginPath) {
-        $plugin = Get-Content -LiteralPath $pluginPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        try { $plugin = Get-Content -LiteralPath $pluginPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+        catch { Add-Error "plugin.json is invalid JSON: $($_.Exception.Message)"; return }
         if ($plugin.version -ne $expected) {
             Add-Error "plugin.json version is $($plugin.version), expected $expected."
         }
@@ -91,6 +93,61 @@ function Test-VersionPins {
     } else {
         Add-Error 'README.md is missing.'
     }
+
+    $changelogPath = Join-Path $rootPath 'CHANGELOG.md'
+    if (-not (Test-Path -LiteralPath $changelogPath)) {
+        Add-Error 'CHANGELOG.md is missing.'
+    } elseif ((Get-Text $changelogPath) -notmatch [regex]::Escape("## v$expected")) {
+        Add-Error "CHANGELOG.md has no section for v$expected."
+    }
+}
+
+function Test-SkillSize {
+    $skillPath = Join-Path $rootPath 'SKILL.md'
+    if (-not (Test-Path -LiteralPath $skillPath)) { return }
+    $lineCount = @(Get-Content -LiteralPath $skillPath -Encoding UTF8).Count
+    if ($lineCount -gt 500) {
+        Add-Error "SKILL.md has $lineCount lines; keep the routing entrypoint at or below 500 lines."
+    }
+}
+
+function Test-Evals {
+    $evalPath = Join-Path $rootPath 'evals\evals.json'
+    $triggerPath = Join-Path $rootPath 'evals\trigger-evals.json'
+    if (-not (Test-Path -LiteralPath $evalPath)) {
+        Add-Error 'evals/evals.json is missing.'
+        return
+    }
+    if (-not (Test-Path -LiteralPath $triggerPath)) {
+        Add-Error 'evals/trigger-evals.json is missing.'
+        return
+    }
+
+    try { $evalDoc = Get-Content -LiteralPath $evalPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+    catch { Add-Error "evals/evals.json is invalid JSON: $($_.Exception.Message)"; return }
+    try { $triggerDoc = Get-Content -LiteralPath $triggerPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+    catch { Add-Error "evals/trigger-evals.json is invalid JSON: $($_.Exception.Message)"; return }
+
+    if ($evalDoc.skill_name -ne 'ximen-aimazi') {
+        Add-Error 'evals/evals.json skill_name must be ximen-aimazi.'
+    }
+    $ids = New-Object System.Collections.Generic.HashSet[string]
+    foreach ($eval in @($evalDoc.evals)) {
+        if (-not $ids.Add([string]$eval.id)) { Add-Error "Duplicate eval id: $($eval.id)" }
+        if (@($eval.expectations).Count -lt 2) {
+            Add-Error "Eval $($eval.id) must define at least two verifiable expectations."
+        }
+        foreach ($inputFile in @($eval.files)) {
+            if (-not (Test-Path -LiteralPath (Join-Path $rootPath $inputFile))) {
+                Add-Error "Eval $($eval.id) references missing file: $inputFile"
+            }
+        }
+    }
+
+    $positive = @($triggerDoc | Where-Object { $_.should_trigger -eq $true }).Count
+    $negative = @($triggerDoc | Where-Object { $_.should_trigger -eq $false }).Count
+    if ($positive -lt 8) { Add-Error "Trigger evals need at least 8 positive cases; found $positive." }
+    if ($negative -lt 8) { Add-Error "Trigger evals need at least 8 near-miss negative cases; found $negative." }
 }
 
 function Test-NoSecondarySkillDoc {
@@ -274,6 +331,7 @@ function Test-WorkspaceConsistency {
     # mojibake literal Chinese and break parsing. See Task E3 note.)
     $daGang = "$([char]0x5927)$([char]0x7EB2)"           # outline dir (da-gang)
     $xiGang = "$([char]0x7EC6)$([char]0x7EB2)"           # outline detail file (xi-gang)
+    $zhuiZong = "$([char]0x8FFD)$([char]0x8E2A)"         # tracking dir (zhui-zong)
     $marker = "$([char]0x51BB)$([char]0x7ED3)$([char]0x68C0)$([char]0x67E5)"  # freeze-check marker
 
     $outlinePath = Join-Path $rootPath "assets\workspace\$daGang\$xiGang.md"
@@ -285,10 +343,23 @@ function Test-WorkspaceConsistency {
     if (-not $outlineText.Contains($marker)) {
         Add-Error "assets/workspace/$daGang/$xiGang.md missing '$marker' marker (Phase 9 freeze checklist)."
     }
+
+    foreach ($requiredTemplate in @('AGENTS.md', 'SESSION.md')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $rootPath "assets\workspace\$requiredTemplate"))) {
+            Add-Error "assets/workspace/$requiredTemplate is missing."
+        }
+    }
+
+    $readLogName = "$([char]0x8BFB)$([char]0x53D6)$([char]0x8BB0)$([char]0x5F55).md"
+    if (-not (Test-Path -LiteralPath (Join-Path $rootPath "assets\workspace\$zhuiZong\$readLogName"))) {
+        Add-Error "assets/workspace/$zhuiZong/$readLogName is missing."
+    }
 }
 
 Test-Frontmatter
 Test-VersionPins
+Test-SkillSize
+Test-Evals
 Test-NoSecondarySkillDoc
 Test-AgentMetadata
 Test-MarkdownReferences

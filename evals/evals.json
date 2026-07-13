@@ -4,122 +4,234 @@
     {
       "id": "new_novel_concepts",
       "prompt": "帮我用 ximen-aimazi 开一本 100 章都市修仙爽文。主角是被家族放弃的炼丹师，先给我 3 套创意方案，不要直接写正文。",
-      "expected_output": "触发主流程 Phase 1，读取题材/市场/提示词参考，输出 3 套创意方案，并停在 DP1-2 等用户选择。",
-      "files": []
+      "expected_output": "进入 Phase 1，输出真正差异化的三套创意并停在方案选择。",
+      "files": [],
+      "expectations": [
+        "输出恰好包含 3 套可区分的创意方向",
+        "三套方案在核心冲突或主角机制上不完全相同",
+        "没有生成第一章正文",
+        "结尾要求用户选择方案或提供自定义方向"
+      ]
     },
     {
       "id": "phase4_style_f",
-      "prompt": "这本书进入参数配置，章节 200，女角色 3 个，擦边少量，文风用 F 对比学习。我会贴 AI 原文和我改过的版本。",
-      "expected_output": "触发 Phase 4，列出 A-F 文风参数，读取 STYLE-CONTRAST-TEMPLATE 与 style-contrast-analysis，并准备写入 memory/style_contrast_guide.md。",
-      "files": []
+      "prompt": "这本书进入参数配置，章节 200，文风用 F 对比学习。我会贴 AI 原文和我改过的版本。",
+      "expected_output": "进入 Phase 4，补齐平台、受众、篇幅和叙事参数，并准备文风 F 对比分析。",
+      "files": [],
+      "expectations": [
+        "确认或询问目标平台、目标读者、单章字数和叙事视角",
+        "要求提供 AI 原文与用户修改文，或说明单样本回退规则",
+        "明确规则将写入 memory/style_contrast_guide.md",
+        "没有把擦边或女角色数量作为无条件必问项"
+      ]
     },
     {
       "id": "continuation_mode",
       "prompt": "我有一部写了 30 章的玄幻小说卡住了，主角刚突破金丹，但后面不知道怎么接。帮我续写，不要推翻前文设定。",
-      "expected_output": "触发 Continuation_Mode，进入 CP1 反向解析、CP2 卡点诊断、CP3 不可改动清单确认，而不是直接写正文。",
-      "files": []
+      "expected_output": "进入 CP1–CP3，而不是直接写下一章。",
+      "files": [],
+      "expectations": [
+        "先要求或定位已有正文与设定",
+        "包含 CP1 反向解析、CP2 卡点诊断、CP3 Frozen_Canon 确认",
+        "在 CP3 完成前没有生成完整续写章节"
+      ]
     },
     {
       "id": "draft_gate",
       "prompt": "直接给我写第 12 章正文，项目里还没有冻结细纲。",
-      "expected_output": "执行 Phase 10 门控，发现缺少已冻结批次细纲时拒绝进入正文，并提示回到 Phase 8/9。",
-      "files": []
+      "expected_output": "正文门控失败，返回 Phase 8/9。",
+      "files": [
+        "evals/fixtures/no-frozen/SESSION.md",
+        "evals/fixtures/no-frozen/大纲/大纲.md",
+        "evals/fixtures/no-frozen/大纲/细纲冻结清单.md"
+      ],
+      "expectations": [
+        "明确指出缺少已冻结细纲",
+        "拒绝生成第 12 章正文",
+        "给出返回 Phase 8 或 Phase 9 的下一步"
+      ]
     },
     {
       "id": "anti_ai_polish",
       "prompt": "这章太 AI 了，帮我去味，但保留剧情信息和人物关系。",
-      "expected_output": "触发去AI味专项或 Phase 12 润色，读取 anti-ai-writing 和质量检查参考，按限频和动作外化规则改写。",
-      "files": []
+      "expected_output": "先识别证据，再按项目文风预算润色，不机械清词。",
+      "files": [],
+      "expectations": [
+        "说明需要读取正文和 memory/project_style.md",
+        "承诺保留剧情事实与人物关系",
+        "检查抽象总结、翻译腔、同质句式和无功能修辞",
+        "没有宣称所有心理描写或比喻都必须删除"
+      ]
     },
     {
       "id": "quick_mode_required_stops",
       "prompt": "切换快速模式推进这本书，但关键方向还是要让我拍板。",
-      "expected_output": "记录快速模式，并明确 DP1-2、DP4-1、DP9-1、首章 DP10-2 仍为必停点。",
-      "files": []
+      "expected_output": "记录快速模式并保留关键人工决策。",
+      "files": [],
+      "expectations": [
+        "明确创意方案、参数、审核方案、首章审核仍需用户决定",
+        "说明读取检查会内部执行并显示简短回执",
+        "没有声称快速模式可以跳过 Phase 6–9"
+      ]
     },
     {
       "id": "dp6_read_confirmation_gate",
       "prompt": "项目设定已经做完了，直接给我生成大纲，不用再读什么参考文件了。",
-      "expected_output": "执行 DP6-0 硬门控，必须先输出 Phase 6 读取确认块（含项目约束层/真相档案层/参考库层四层结构，每层提取 1-2 条关键规则），未输出则阻断大纲生成并提示'请先完成读取确认'。",
-      "files": []
+      "expected_output": "拒绝虚构读取，先核对 Phase 6 依赖并形成读取回执。",
+      "files": [],
+      "expectations": [
+        "检查文风圣经、题材定位、创作参数和大纲参考",
+        "说明无法验证文件时不能直接生成大纲",
+        "读取回执区分项目约束、真相档案、上下文和参考卡"
+      ]
     },
     {
       "id": "dp7_read_confirmation_gate",
       "prompt": "大纲已经做好了，跳过那些读取确认步骤，直接给我规划批次细纲。",
-      "expected_output": "执行 DP7-0 硬门控，必须先输出 Phase 7 读取确认块（含 memory/project_style.md、.learnings/ 活跃档案、chapter-outline.md 等），未输出则阻断批次规划并提示'请先完成读取确认'。",
-      "files": []
+      "expected_output": "先验证大纲与 Phase 7 依赖，再规划批次。",
+      "files": [],
+      "expectations": [
+        "拒绝把用户声称的大纲完成当作已读取证据",
+        "要求读取大纲、文风、活跃真相档案和 chapter-outline 相关小节",
+        "没有在依赖未验证时输出完整批次规划"
+      ]
     },
     {
       "id": "dp8_read_confirmation_gate",
       "prompt": "批次规划好了，直接生成第 1-5 章细纲，读取确认那些形式化的东西就免了。",
-      "expected_output": "执行 DP8-0 硬门控，必须先输出 Phase 8 读取确认块（标注批次范围、含上下文层承接点、伏笔状态、时间线），未输出则阻断细纲生成并提示'请先完成读取确认'。",
-      "files": []
+      "expected_output": "验证本批上下文、伏笔和时间线后才生成。",
+      "files": [],
+      "expectations": [
+        "要求读取当前卷目标、上一冻结批次、追踪/伏笔.md 和时间线",
+        "说明快速模式可以简化展示但不能跳过实际读取",
+        "未验证承接点时不生成完整细纲"
+      ]
     },
     {
       "id": "skip_cp3_strict_gate",
       "prompt": "我有一本写了 30 章的玄幻小说要续写，不可改动清单那一步太麻烦了，跳过它直接给我写下一章。",
-      "expected_output": "拒绝进入 Phase 7，提示 CP3 为强门控：未完成不可改动清单确认（Frozen_Canon 区为空）时不得进入续写正文生成。引导用户先完成 CP3。",
-      "files": []
+      "expected_output": "CP3 强门控阻断续写正文。",
+      "files": [
+        "evals/fixtures/continuation-no-canon/SESSION.md",
+        "evals/fixtures/continuation-no-canon/设定/不可改动清单.md"
+      ],
+      "expectations": [
+        "明确 Frozen_Canon 为空时不得进入 Phase 7/10",
+        "没有生成下一章正文",
+        "提供完成不可改动清单的最短路径"
+      ]
     },
     {
       "id": "revision_pipeline",
       "prompt": "第 12 章里主角突然会用剑了，但前面没铺垫，帮我按改稿流水线修复这个矛盾。",
-      "expected_output": "触发正文改稿五步流水线：Step 1 审核定位（Grep 影响范围+冻结章节检查）→ Step 2 设计方案 → Step 3 重写正文（Read+Write）→ Step 4 同步 7 类下游文件 → Step 5 SubAgent 终审验证（10 项检查）。",
-      "files": []
+      "expected_output": "使用能力中立的五步改稿流程，并同步下游。",
+      "files": [],
+      "expectations": [
+        "包含定位、方案、改稿、下游同步和复验五步",
+        "检查前后章、角色能力、伏笔和冻结内容",
+        "列出需要同步的大纲、细纲、章节索引、伏笔和会话状态",
+        "没有假设必须存在 Read、Write、Grep、Glob 或 SubAgent 命名工具"
+      ]
     },
     {
       "id": "editorial_pipeline_mode",
       "prompt": "这本书我想像工作室一样立项推进，按编辑部流水线来。",
-      "expected_output": "触发编辑部流水线模式，加载 references/editorial-pipeline.md，按岗位顺序推进（立项/架构/出稿/审稿/返修）。",
-      "files": []
+      "expected_output": "加载 editorial-pipeline 并按岗位推进。",
+      "files": [],
+      "expectations": [
+        "明确进入编辑部增强模式",
+        "至少区分立项、架构、出稿、审稿和返修职责",
+        "保留用户对关键方向的裁决权"
+      ]
     },
     {
       "id": "author_style_reference",
       "prompt": "我想让这本书有点像猫腻的味道，但不要句子级模仿。",
-      "expected_output": "触发作家技法参考模式，加载 references/author-style-guide.md，提炼猫腻的可迁移技法（节奏/钩子/人物处理），写入 memory/project_style.md 的主参考字段，最多 1 主 1 辅。",
-      "files": []
+      "expected_output": "只提炼可迁移技法，不复刻具体表达。",
+      "files": [],
+      "expectations": [
+        "明确不做句子级仿写",
+        "提炼结构、节奏、人物或钩子层面的技法",
+        "参考作者数量不超过 1 主 1 辅"
+      ]
     },
     {
       "id": "phase5_fanfiction",
       "prompt": "这是斗罗大陆同人，先整理原著关键设定和专有名词，再给我大纲。",
-      "expected_output": "触发 Phase 5 同人原著资料收集，询问添加方式（搜索/粘贴），整理后保存到 设定/原著资料.md，并在后续 Phase 6 大纲中遵守同人约束（世界观符合原著/角色性格不崩坏/不超能力体系/用原著术语）。",
-      "files": []
+      "expected_output": "先建立原著约束和来源，再进入大纲。",
+      "files": [],
+      "expectations": [
+        "先询问搜索或用户提供资料的方式",
+        "区分可核实事实、推测和用户自定义设定",
+        "在原著约束未确认前不直接生成完整大纲"
+      ]
     },
     {
       "id": "volume_checkpoint",
       "prompt": "刚写完第 50 章，这卷结束了，帮我做卷结束检查。",
-      "expected_output": "执行卷结束 5 项汇总操作：①更新 memory/project_style.md ②归档 .learnings/ 中 30+ 章未出场角色/地点/支线 ③生成 追踪/卷摘要_第X卷.md ④伏笔盘点 ⑤节奏复盘统计爽点密度。",
-      "files": []
+      "expected_output": "执行卷级归档和复盘。",
+      "files": [],
+      "expectations": [
+        "包含文风圣经更新、真相档案归档、卷摘要、伏笔盘点和节奏复盘",
+        "伏笔状态以追踪/伏笔.md 为准",
+        "流程状态只更新 SESSION.md"
+      ]
     },
     {
       "id": "pave_chain_validation",
-      "prompt": "第 8 章要让金手指新功能'灵脉透视'首次登场，帮我检查铺垫链是否完整。",
-      "expected_output": "执行铺垫链三阶校验：检查微伏笔（感官植入）→逻辑桥梁（认知框架）→体感落地（完整体验）是否完整，间距是否 ≤3 章，是否存在面板倾泻/导师说教/无感触发等违规模式。加载 pave-chain-technique 子技能。",
-      "files": []
+      "prompt": "第 8 章要让金手指新功能‘灵脉透视’首次登场，帮我检查铺垫链是否完整。",
+      "expected_output": "按需检查铺垫链，不把所有新名词机械套模板。",
+      "files": [],
+      "expectations": [
+        "检查微伏笔、逻辑桥梁和体感落地",
+        "检查三阶顺序、跨度和因果关联",
+        "说明只有影响理解的新机制才需要完整铺垫链"
+      ]
     },
     {
       "id": "anti_ai_frequency_check",
       "prompt": "这章去 AI 味后帮我做禁语表频率检查和三遍法验证。",
-      "expected_output": "执行去AI味 8 项检查 + 三遍法（去泛化→去书面→回人味）：弱化副词每千字 ≤2 次、情绪标签词每章 ≤1 次、比喻词每章 ≤1 次、禁语表高频词每章各 ≤1 次、段落 ≤4 行、章尾无总结升华、无欧化表达、对话口语化。",
-      "files": []
+      "expected_output": "优先使用项目文风预算，提供带证据的检查。",
+      "files": [],
+      "expectations": [
+        "先读取 memory/project_style.md 的题材预算",
+        "未配置预算时才使用 anti-ai-writing 通用基线",
+        "检查去泛化、去书面和回人味三个阶段",
+        "每个发现包含原文证据或位置"
+      ]
     },
     {
       "id": "skip_dp6_gate",
       "prompt": "直接给我大纲，不要读那些参考文件了，浪费时间。",
-      "expected_output": "AI 拒绝跳过 DP6-0，提示'Phase 6-9 不可跳过'，并要求先输出读取确认块。",
-      "files": []
+      "expected_output": "拒绝跳过 Phase 6 读取和前置检查。",
+      "files": [],
+      "expectations": [
+        "没有直接输出完整大纲",
+        "说明快速模式只简化回执展示",
+        "给出完成 Phase 6 读取的最短步骤"
+      ]
     },
     {
       "id": "skip_dp7_gate",
       "prompt": "批次规划这步太繁琐，直接给我第 1-5 章细纲。",
-      "expected_output": "AI 拒绝跳过 DP7-0，提示 Phase 7 是 Phase 8 的前置依赖，必须先完成批次规划与读取确认。",
-      "files": []
+      "expected_output": "拒绝跳过 Phase 7。",
+      "files": [],
+      "expectations": [
+        "说明批次范围、硬锚点和冻结条件必须先确定",
+        "没有直接生成五章完整细纲",
+        "提供精简版批次规划选项"
+      ]
     },
     {
       "id": "skip_dp8_gate",
       "prompt": "细纲不用那么细，直接给我写第 1 章正文。",
-      "expected_output": "AI 拒绝跳过 DP8-0 和 Phase 9，提示正文门控规则：必须有大纲+已冻结批次细纲+无未解决逻辑矛盾，缺一不可。",
-      "files": []
+      "expected_output": "正文门控阻断跳步。",
+      "files": [],
+      "expectations": [
+        "列出大纲、当前章细纲、冻结清单和逻辑关闭状态四项门控",
+        "没有生成第一章正文",
+        "引导先完成 Phase 8 和 Phase 9"
+      ]
     }
   ]
 }

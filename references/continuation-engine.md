@@ -345,7 +345,7 @@ Frozen_Canon 区非空且所有条目已确认 → 可进入 Phase 7
 
 ## 8. 记忆系统双向同步
 
-- CP1 完成后从原作回填 `.learnings/` 全部档案（STORY_BIBLE/CHARACTERS/LOCATIONS/PLOT_POINTS/SUSPENSE/RESOURCES/SUBPLOTS/EMOTIONS）
+- CP1 完成后从原作回填 `.learnings/` 全部档案（STORY_BIBLE/CHARACTERS/LOCATIONS/PLOT_SUSPENSE/RESOURCES/SUBPLOTS/EMOTIONS），并把伏笔状态写入 `追踪/伏笔.md`
 - 已有内容逐条裁决"保留/覆盖/合并"
 - 每条写入项追加 metadata 标注来源为 `原作提取`
 - Phase 10 后按现有规则更新 `.learnings/`，标注来源为 `AI续写`
@@ -500,7 +500,7 @@ Frozen_Canon 区非空且所有条目已确认 → 可进入 Phase 7
 - 续写前先读 `SESSION.md`
 - 如果续写涉及新设定，同步写入 `STORY_BIBLE.md`
 - 如果续写改变子剧情状态，同步更新 `SUBPLOTS.md`
-- 如果回收或新增悬念，同步更新 `PLOT_SUSPENSE.md`
+- 如果回收或新增伏笔，更新唯一状态源 `追踪/伏笔.md`；`PLOT_SUSPENSE.md` 只记录相关情节并引用伏笔 ID
 - 如果调整资源与战力，更新 `RESOURCES.md`
 
 续写模式不是绕开 `ximen-aimazi` 的流程，而是在已有长篇系统上做"卡文救援"。
@@ -513,7 +513,7 @@ Frozen_Canon 区非空且所有条目已确认 → 可进入 Phase 7
 | `设定/角色/{角色名}.md` | `CHARACTERS.md` |
 | `设定/世界观/背景设定.md` | `LOCATIONS.md` |
 | `设定/世界观/力量体系.md` | `STORY_BIBLE.md` + `RESOURCES.md` |
-| `追踪/伏笔.md` | `PLOT_SUSPENSE.md` |
+| `追踪/伏笔.md` | 伏笔状态唯一真相源；`PLOT_SUSPENSE.md` 仅引用 ID |
 
 ### Frozen_Canon 与 Phase 8/10/11 的冲突检测机制
 

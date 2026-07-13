@@ -1,0 +1,109 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate skill
+        shell: pwsh
+        run: ./scripts/validate-skill.ps1
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem scripts -Filter *.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $failed = $true; $errors | ForEach-Object { Write-Error "$($_.Extent.File): $($_.Message)" } }
+          }
+          if ($failed) { exit 1 }
+      - name: Initialize smoke workspace
+        shell: pwsh
+        run: |
+          $workspace = Join-Path $env:RUNNER_TEMP 'ximen-smoke'
+          ./scripts/init-novel.ps1 '冒烟测试书' --workspace $workspace
+          if ($LASTEXITCODE -ne 0) { throw 'new-project initialization failed' }
+          ./scripts/init-novel.ps1 '冒烟测试书' --workspace $workspace
+          if ($LASTEXITCODE -ne 0) { throw 'idempotent initialization failed' }
+          ./scripts/word-count.ps1 --workspace $workspace
+          if ($LASTEXITCODE -ne 0) { throw 'word count smoke check failed' }
+          if (-not (Test-Path (Join-Path $workspace 'AGENTS.md'))) { throw 'AGENTS.md missing' }
+          if (-not (Test-Path (Join-Path $workspace '追踪/读取记录.md'))) { throw 'read log missing' }
+          $continuation = Join-Path $env:RUNNER_TEMP 'ximen-continuation'
+          ./scripts/init-novel.ps1 '续写冒烟书' --mode continuation --workspace $continuation
+          if ($LASTEXITCODE -ne 0) { throw 'continuation initialization failed' }
+          if (-not (Test-Path (Join-Path $continuation '设定/作品DNA.md'))) { throw 'continuation template missing' }
+          ./scripts/init-novel.ps1 '续写冒烟书' --mode new --clean --workspace $continuation
+          if ($LASTEXITCODE -ne 0) { throw 'clean mode switch failed' }
+          if (Test-Path (Join-Path $continuation '设定/作品DNA.md')) { throw 'continuation template not removed after clean mode switch' }
+          ./scripts/foreshadow-audit.ps1 --workspace $workspace
+          if ($LASTEXITCODE -ne 0) { throw 'smoke foreshadow audit failed' }
+          ./scripts/foreshadow-audit.ps1 --workspace evals/fixtures/foreshadow-canonical-empty --current-chapter 10
+          if ($LASTEXITCODE -ne 0) { throw 'empty canonical foreshadow fixture should exit 0' }
+          ./scripts/foreshadow-audit.ps1 --workspace evals/fixtures/foreshadow-legacy-six --current-chapter 10
+          if ($LASTEXITCODE -ne 0) { throw 'legacy six-column foreshadow fixture should exit 0' }
+          ./scripts/foreshadow-audit.ps1 --workspace evals/fixtures/foreshadow-active --current-chapter 4
+          if ($LASTEXITCODE -ne 1) { throw 'active foreshadow fixture should exit 1' }
+          ./scripts/foreshadow-audit.ps1 --workspace evals/fixtures/foreshadow-malformed --current-chapter 4
+          if ($LASTEXITCODE -ne 2) { throw 'malformed foreshadow fixture should exit 2' }
+          $global:LASTEXITCODE = 0
+      - name: Verify word count deduplication
+        shell: pwsh
+        run: |
+          $workspace = Join-Path $env:RUNNER_TEMP 'word-count-fixture'
+          Copy-Item evals/fixtures/word-count $workspace -Recurse
+          ./scripts/word-count.ps1 --workspace $workspace
+          $report = Get-Content (Join-Path $workspace 'output/字数统计.md') -Raw -Encoding UTF8
+          if ($report -notmatch '\| Total chars \| 4 \|') { throw 'word count fixture did not produce 4 characters' }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n scripts/*.sh
+      - name: Validate skill
+        run: bash scripts/validate-skill.sh
+      - name: Initialize smoke workspace
+        run: |
+          workspace="$RUNNER_TEMP/ximen-smoke"
+          bash scripts/init-novel.sh 冒烟测试书 --workspace "$workspace"
+          bash scripts/init-novel.sh 冒烟测试书 --workspace "$workspace"
+          bash scripts/word-count.sh --workspace "$workspace"
+          test -f "$workspace/AGENTS.md"
+          test -f "$workspace/追踪/读取记录.md"
+          continuation="$RUNNER_TEMP/ximen-continuation"
+          bash scripts/init-novel.sh 续写冒烟书 --mode continuation --workspace "$continuation"
+          test -f "$continuation/设定/作品DNA.md"
+          bash scripts/init-novel.sh 续写冒烟书 --mode new --clean --workspace "$continuation"
+          test ! -f "$continuation/设定/作品DNA.md"
+          bash scripts/foreshadow-audit.sh --workspace "$workspace"
+          bash scripts/foreshadow-audit.sh --workspace evals/fixtures/foreshadow-canonical-empty --current-chapter 10
+          bash scripts/foreshadow-audit.sh --workspace evals/fixtures/foreshadow-legacy-six --current-chapter 10
+          set +e
+          bash scripts/foreshadow-audit.sh --workspace evals/fixtures/foreshadow-active --current-chapter 4
+          code=$?
+          set -e
+          test "$code" -eq 1
+          set +e
+          bash scripts/foreshadow-audit.sh --workspace evals/fixtures/foreshadow-malformed --current-chapter 4
+          code=$?
+          set -e
+          test "$code" -eq 2
+      - name: Verify word count deduplication
+        run: |
+          workspace="$RUNNER_TEMP/word-count-fixture"
+          cp -R evals/fixtures/word-count "$workspace"
+          bash scripts/word-count.sh --workspace "$workspace"
+          grep -q '| 总字数 | 4 |' "$workspace/output/字数统计.md"
+      - name: Verify release tag when present
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          expected="v$(python3 -c 'import json; print(json.load(open("_meta.json", encoding="utf-8"))["version"])')"
+          test "$GITHUB_REF_NAME" = "$expected"

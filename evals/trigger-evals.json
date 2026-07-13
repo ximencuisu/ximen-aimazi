@@ -1,58 +1,22 @@
 [
-  {
-    "query": "帮我用 ximen-aimazi 从一句话灵感开始写一本 200 章玄幻升级文，先出 3 个方向。",
-    "should_trigger": true
-  },
-  {
-    "query": "我这本小说第 45 章写崩了，帮我按已有设定续写，别推翻前面伏笔。",
-    "should_trigger": true
-  },
-  {
-    "query": "这段正文很 AI，帮我按网文口吻去味并评分。",
-    "should_trigger": true
-  },
-  {
-    "query": "我想用文风F，给你一段AI原文和我修改后的版本，请提取写作规则。",
-    "should_trigger": true
-  },
-  {
-    "query": "这章主角突然会剑术了，按改稿流水线修复铺垫问题。",
-    "should_trigger": true
-  },
-  {
-    "query": "我这本书卡文了，旧坑填不上，帮我诊断一下接下来怎么写。",
-    "should_trigger": true
-  },
-  {
-    "query": "这本书我要像工作室一样立项，编辑部流水线推进。",
-    "should_trigger": true
-  },
-  {
-    "query": "这是关键高潮章，做一次深度审稿，排长篇隐患。",
-    "should_trigger": true
-  },
-  {
-    "query": "deslop 这段，去 AI 味专项处理，按三遍法来。",
-    "should_trigger": true
-  },
-  {
-    "query": "跨作者接力续写这本书，要保持原作风格指纹。",
-    "should_trigger": true
-  },
-  {
-    "query": "给我写一个 Python 脚本统计 CSV 的销售额。",
-    "should_trigger": false
-  },
-  {
-    "query": "润色这封英文商务邮件，让语气更礼貌。",
-    "should_trigger": false
-  },
-  {
-    "query": "帮我检查 React 组件为什么按钮点不动。",
-    "should_trigger": false
-  },
-  {
-    "query": "总结这篇论文的实验方法和局限。",
-    "should_trigger": false
-  }
+  {"query":"帮我用 ximen-aimazi 从一句话灵感开始写一本 200 章玄幻升级文，先出 3 个方向。","should_trigger":true},
+  {"query":"我这本小说第 45 章写崩了，帮我按已有设定续写，别推翻前面伏笔。","should_trigger":true},
+  {"query":"这段正文很 AI，帮我按网文口吻去味并评分。","should_trigger":true},
+  {"query":"我想用文风F，给你一段AI原文和我修改后的版本，请提取写作规则。","should_trigger":true},
+  {"query":"这章主角突然会剑术了，按改稿流水线修复铺垫问题。","should_trigger":true},
+  {"query":"我这本书卡文了，旧坑填不上，帮我诊断一下接下来怎么写。","should_trigger":true},
+  {"query":"这本书我要像工作室一样立项，编辑部流水线推进。","should_trigger":true},
+  {"query":"这是关键高潮章，做一次深度审稿，排长篇隐患。","should_trigger":true},
+  {"query":"deslop 这段网文正文，去 AI 味专项处理，按三遍法来。","should_trigger":true},
+  {"query":"跨作者接力续写这本书，要保持原作风格指纹。","should_trigger":true},
+  {"query":"我只想审查这一章有哪些问题，不要接管整本书的创作流程。","should_trigger":false},
+  {"query":"帮我拆解这本爆款玄幻小说的黄金三章和爽点结构，输出拆文报告。","should_trigger":false},
+  {"query":"写一个十分钟的悬疑短片剧本，要有分镜和场记。","should_trigger":false},
+  {"query":"把这段游戏剧情文案润色得更有史诗感，不是小说项目。","should_trigger":false},
+  {"query":"帮我写一篇 1200 字的高考记叙文，主题是成长。","should_trigger":false},
+  {"query":"我需要一个小说排行榜数据分析，不需要创作或续写。","should_trigger":false},
+  {"query":"润色这封作者给编辑的投稿邮件，让语气更专业。","should_trigger":false},
+  {"query":"总结这篇叙事学论文对网络文学研究的局限。","should_trigger":false},
+  {"query":"给小说阅读 App 写一个 React 章节目录组件。","should_trigger":false},
+  {"query":"生成十个网文书名就行，不要建立项目或进入创作流程。","should_trigger":false}
 ]
