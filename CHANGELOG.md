@@ -4,6 +4,15 @@
 
 _暂无。_
 
+## v2.7.1 (2026-07-22)
+
+### 文档一致性维护
+
+- `.claude/CLAUDE.md` 从 273 行瘦身为 35 行的薄壳，只保留跨版本稳定的硬约束，流程/真相源/路径统一指向 `SKILL.md`，消除与 v2.7.0 入口的分叉；版本号改为指向 `_meta.json`，不再重复维护
+- 5 个超大参考文件（`genre-frameworks-unified.md`、`advanced-plot-techniques.md`、`character-design.md`、`hook-ending.md`、`outline-structure.md`）在目录后加入「小节 + 行号区间」跳读索引，支持按 offset/limit 精准跳读，不必整篇载入
+- `validate-skill.ps1` / `.sh` 增加 `AGENTS.md` 项目版本声明一致性检查，覆盖此前漏检的漂移位置（历史 changelog 条目不在检查范围）
+- README 参考加载策略说明同步为行号区间跳读机制
+
 ## v2.7.0 (2026-07-13)
 
 ### 架构瘦身与可靠性修正

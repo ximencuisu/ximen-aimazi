@@ -3,7 +3,7 @@
 中文网文创作 Agent Skill — 从灵感到成稿的结构化创作 + 去 AI 味 + 深度技法 + 续写引擎。
 
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-blue)](https://agentskills.io)
-[![Version](https://img.shields.io/badge/version-v2.7.0-green)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.7.1-green)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ## 这是什么
@@ -25,6 +25,7 @@
 - **v2.5.0 新增**：架构瘦身与审核内嵌 — Phase 9/11 审核清单内嵌、Phase 10 必读参考降级（减少约 2000 行上下文开销）、续写流程拆出、记忆文件合并、输出范例新增
 - **v2.6.0 新增**：系统性审查完善 — 模板一致性（女频四层读取确认块/workspace 模板对齐）、引用清理（outline-arrangement/hook-techniques 拆分、anti-ai 循环引用清理）、覆盖盲区（faction-design/timeline-and-naming 新增、writing-craft/genre-frameworks/market-methodology 补章）、测试覆盖（evals 20 用例+10 触发用例）、脚本工具（validate-skill.sh/foreshadow-audit/pave-chain-check 跨平台）、文档一致性（EMOTIONS 三层统一/LOCATIONS 阈值统一/配置参考索引补全）
 - **v2.7.0 新增**：工作流可靠性升级 — 272 行渐进式入口、会话与伏笔单一真相源、平台/题材动态参数和评分、能力中立工具描述、20 个可判定功能评测 + 20 个触发/近似误触评测、Windows/Linux CI，以及初始化、字数统计、伏笔审计的跨平台兼容修正
+- **v2.7.1**：一致性维护 — `.claude/CLAUDE.md` 瘦身为指向 SKILL.md 的薄壳（消除与主入口的流程分叉，版本号改为单一真相源）、5 个超大参考文件（题材框架/高级技法/人物设计/章尾钩子/大纲结构）新增行号区间跳读索引、校验脚本补 AGENTS.md 版本声明一致性检查
 
 ## 适合什么场景
 
@@ -293,7 +294,7 @@ git clone https://github.com/ximencuisu/ximen-aimazi.git
 
 ## 参考文件体系
 
-参考资料按当前阶段渐进加载。Phase 6 大纲、Phase 8 细纲、Phase 10 正文、Phase 12 润色必须读取项目约束、真相档案、当前上下文和相关执行卡；超过 300 行的参考先定位目录或标题，只读与当前决策相关的小节。快速模式不跳过实际读取，只把对话中的确认压缩为一行回执，完整证据写入 `追踪/读取记录.md`。
+参考资料按当前阶段渐进加载。Phase 6 大纲、Phase 8 细纲、Phase 10 正文、Phase 12 润色必须读取项目约束、真相档案、当前上下文和相关执行卡；超过 300 行的参考先定位目录或标题，只读与当前决策相关的小节。其中题材框架、高级剧情技法、人物设计、章尾钩子、大纲结构等超大文件在头部内置「跳读索引」（小节 + 行号区间），按 Read 的 offset/limit 精准跳读对应小节，不必整篇载入。快速模式不跳过实际读取，只把对话中的确认压缩为一行回执，完整证据写入 `追踪/读取记录.md`。
 
 ### 强制调用链路
 

@@ -100,6 +100,14 @@ function Test-VersionPins {
     } elseif ((Get-Text $changelogPath) -notmatch [regex]::Escape("## v$expected")) {
         Add-Error "CHANGELOG.md has no section for v$expected."
     }
+
+    # AGENTS.md 顶部的项目版本声明必须与 _meta.json 一致（历史 changelog 条目不在此列）。
+    $agentsPath = Join-Path $rootPath 'AGENTS.md'
+    if (Test-Path -LiteralPath $agentsPath) {
+        if ((Get-Text $agentsPath) -notmatch [regex]::Escape("项目（v$expected）")) {
+            Add-Error "AGENTS.md project version declaration does not match v$expected."
+        }
+    }
 }
 
 function Test-SkillSize {

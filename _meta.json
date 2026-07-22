@@ -1,7 +1,7 @@
 {
   "ownerId": "ximencuisu",
   "slug": "ximen-aimazi",
-  "version": "2.7.0",
-  "publishedAt": 1783872000000,
-  "changelog": "2.7.0: 工作流可靠性升级 — 精简渐进式入口，统一状态真相源，加入题材化评分、可判定评测、双平台 CI 与兼容性脚本修正"
+  "version": "2.7.1",
+  "publishedAt": 1784736000000,
+  "changelog": "2.7.1: 文档一致性维护 — CLAUDE.md 瘦身为指向 SKILL.md 的薄壳、5 个超大参考文件加行号跳读索引、校验脚本增加 AGENTS.md 版本一致性检查"
 }

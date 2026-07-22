@@ -130,6 +130,13 @@ test_version_pins() {
     else
         add_error "CHANGELOG.md is missing."
     fi
+
+    local agents_path="$ROOT/AGENTS.md"
+    if [[ -f "$agents_path" ]]; then
+        grep -qF "项目（v$expected）" "$agents_path" || add_error "AGENTS.md project version declaration does not match v$expected."
+    else
+        add_error "AGENTS.md is missing."
+    fi
 }
 
 test_skill_size_and_evals() {
