@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-_暂无。_
+### 修复
+
+- `scripts/init-novel.ps1` 与 `scripts/word-count.ps1` 成功路径补 `exit 0`：此前脚本正常结束后 `$LASTEXITCODE` 仍是 `$null`，Windows CI 的 `if ($LASTEXITCODE -ne 0) { throw }` 断言恒真，冒烟步骤自 v2.7.0 起一直红
+- `scripts/deslop-scan.ps1` 章号定位改用 `${padded}` / `${number}` 界定变量名：`"第$padded章*.md"` 会被 PowerShell 解析成变量 `$padded章`，过滤器退化为 `第*.md`，`--chapter` 静默扫成最新一章而不是报错退出 2
 
 ## v2.8.0 (2026-09-03)
 

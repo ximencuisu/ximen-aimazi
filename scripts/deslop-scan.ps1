@@ -169,9 +169,10 @@ if ($FileArg -ne "") {
             exit 2
         }
         $padded = $number.ToString("000")
-        $found = @(Get-ChildItem -LiteralPath $DraftDir -Filter "第$padded章*.md" -File -ErrorAction SilentlyContinue)
+        # 变量名后紧跟汉字会被 PowerShell 当成同一个变量名，必须用 ${} 界定
+        $found = @(Get-ChildItem -LiteralPath $DraftDir -Filter "第${padded}章*.md" -File -ErrorAction SilentlyContinue)
         if ($found.Count -eq 0) {
-            $found = @(Get-ChildItem -LiteralPath $DraftDir -Filter "第$number章*.md" -File -ErrorAction SilentlyContinue)
+            $found = @(Get-ChildItem -LiteralPath $DraftDir -Filter "第${number}章*.md" -File -ErrorAction SilentlyContinue)
         }
         if ($found.Count -eq 0) {
             Write-Host "[error] chapter $ChapterArg not found in $DraftDir" -ForegroundColor Red

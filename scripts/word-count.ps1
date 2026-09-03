@@ -194,3 +194,6 @@ Write-Host ("500k target: {0}%" -f $Percent50)
 Write-Host ("1,000k target: {0}%" -f $Percent100)
 Write-Host ""
 Write-Host ("Report written to {0}" -f $ReportFile)
+
+# Explicit success code: callers (CI smoke steps) assert $LASTEXITCODE, which stays $null without it.
+exit 0

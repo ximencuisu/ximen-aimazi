@@ -299,3 +299,6 @@ Write-Host ""
 if (-not $Clean -and $ExistingNovelName) {
     Write-Warn "Existing project files were kept because --clean was not used."
 }
+
+# Explicit success code: callers (CI smoke steps) assert $LASTEXITCODE, which stays $null without it.
+exit 0
