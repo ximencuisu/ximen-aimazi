@@ -1,9 +1,44 @@
 # 更新日志
 
-## Unreleased
+## v2.9.0 (2026-09-03)
+
+### 流程接线：把已有能力接到 Phase 上
+
+**核心问题**：架构（单一真相源 / 5 项正文门控 / 4 个读取硬门控 / 去 AI 味三层）已经完整，但有三处只写在文档里、没接到运行路径上——参考文件找不到、确定性检查没人跑、Phase 12 之后没有下一步。本版全部补齐。
+
+**新增正文门控脚本**：
+
+- `scripts/draft-gate-check.sh` / `.ps1`：把 SKILL.md 第 5 节的 5 项前置（大纲存在 / 批次已冻结 / Phase 9 硬逻辑已关闭 / 当前章细纲存在 / 续写 Frozen_Canon 非空）做成退出码，0 = 可写正文，1 = 有门控未通过并列出应返回的 Phase，2 = 用法错误。此前这条"不生成占位正文"的硬约束只靠散文和模型自律
+- 判定容错：冻结清单按表头定位「章节范围 / 状态 / 可否写正文」列，兼容 `第010-015章` 与 `第12章` 两种写法；冻结检查表区分"已勾选通过"、"勾选未通过"与"仍是模板未勾选"三态；新书项目自动跳过 Frozen_Canon 项
+- 新增 `evals/fixtures/draft-gate-ready/`（五项全通过）；CI 在两个平台断言 ready=0 / no-frozen=1 / continuation-no-canon=1 / 缺参数=2
+
+**脚本接入 Phase 路由**（此前 SKILL.md 只点名 deslop-scan 与 validate-skill）：
+
+- Phase 10 写作前 → `draft-gate-check`
+- Phase 8/9 → `pave-chain-check` 核对铺垫链三阶
+- Phase 11 与卷末 → `foreshadow-audit` 出未回收伏笔清单
+- Phase 12 → `word-count` 核对字数达标，`deslop-scan` 出表面层计数
+
+**参考库可发现性**：
+
+- `memory/reference_templates.md` 重写为**覆盖全部 59 个 `references/` 文件**的完整索引，按 Phase 分组并标注加载时机；此前只登记 11 个，而 AGENTS.md 声称它是"完整清单"
+- SKILL.md 各 Phase 改为点名文件：`hook-opening.md` / `hook-ending.md`（此前只写"钩子文件"）、`dialogue-mastery.md`、`style-combat.md`、`opening-design.md`、`pacing-guide.md`、`narrative-units.md`、`timeline-and-naming.md`、`long-form-sustainability.md`、`reversal-toolkit.md`、`emotional-arc-design.md`
+- 修复 3 个从任何路由都到不了的死文件：`dialogue-mastery.md`(287 行)、`narrative-units.md`(85 行)、`opening-design.md`(699 行)
+- `scripts/validate-skill.sh` / `.ps1` 新增反向断链检查：`references/` 下每个文件都必须能从 SKILL.md 或 `memory/reference_templates.md` 找到，否则报错；正向断链扫描范围扩到 `AGENTS.md` 与 `.claude/CLAUDE.md`
+
+**SKILL.md 补齐缺失路由**：
+
+- 新增第 4 节「循环与卷末」：Phase 12 之后的四种走向（下一章 / 下一批次 / 卷末检查 / 走修改流程），此前主入口全文没有"下一章"的路由
+- 卷末检查五步写进主入口（文风复盘 / 真相档案分层 / 卷摘要 / 伏笔盘点 / 节奏复盘）——此前 `volume_checkpoint` eval 在测一个入口文档没规定的行为
+- 进度检测表补同人分支：有创作参数、题材为同人、无原著资料 → Phase 5，此前会直接跳到 Phase 6 丢掉原著约束
+- Phase 10 必读加 `.learnings/ERRORS.md` 近期条目，闭合"Phase 12 记错误 → Phase 10 不重犯"的回路
+- Phase 12 客观检查补字数达标项，并明确 deslop-scan 只覆盖可机械计数部分，状态冲突与成簇判定仍需人工
 
 ### 修复
 
+- `AGENTS.md` 删除"`SESSION.md` 由 Stop 钩子自动更新"的失效声明：本仓库没有配置任何 hook，进度必须由会话收尾时显式写回
+- `AGENTS.md` Phase 1 产物名与 SKILL.md 对齐（`设定/题材定位.md`；`设定/立项单.md` 标注为编辑部流水线模式专用）
+- `references/quality-check.md` 质量改进触发条件里的 `ERROR.md` 更正为 `.learnings/ERRORS.md`
 - `scripts/init-novel.ps1` 与 `scripts/word-count.ps1` 成功路径补 `exit 0`：此前脚本正常结束后 `$LASTEXITCODE` 仍是 `$null`，Windows CI 的 `if ($LASTEXITCODE -ne 0) { throw }` 断言恒真，冒烟步骤自 v2.7.0 起一直红
 - `scripts/deslop-scan.ps1` 章号定位改用 `${padded}` / `${number}` 界定变量名：`"第$padded章*.md"` 会被 PowerShell 解析成变量 `$padded章`，过滤器退化为 `第*.md`，`--chapter` 静默扫成最新一章而不是报错退出 2
 

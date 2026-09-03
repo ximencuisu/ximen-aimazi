@@ -53,6 +53,21 @@ jobs:
           ./scripts/foreshadow-audit.ps1 --workspace evals/fixtures/foreshadow-malformed --current-chapter 4
           if ($LASTEXITCODE -ne 2) { throw 'malformed foreshadow fixture should exit 2' }
           $global:LASTEXITCODE = 0
+      - name: Verify draft gate check
+        shell: pwsh
+        run: |
+          ./scripts/draft-gate-check.ps1 -Workspace evals/fixtures/draft-gate-ready -Chapter 3
+          if ($LASTEXITCODE -ne 0) { throw 'ready fixture should exit 0' }
+          ./scripts/draft-gate-check.ps1 -Workspace evals/fixtures/draft-gate-ready -Chapter 7
+          if ($LASTEXITCODE -ne 1) { throw 'draft fixture chapter should exit 1' }
+          ./scripts/draft-gate-check.ps1 -Workspace evals/fixtures/no-frozen -Chapter 12
+          if ($LASTEXITCODE -ne 1) { throw 'no-frozen fixture should exit 1' }
+          ./scripts/draft-gate-check.ps1 -Workspace evals/fixtures/continuation-no-canon -Chapter 31
+          if ($LASTEXITCODE -ne 1) { throw 'empty Frozen_Canon should exit 1' }
+          ./scripts/draft-gate-check.ps1 -Workspace evals/fixtures/draft-gate-ready
+          if ($LASTEXITCODE -ne 2) { throw 'missing -Chapter should exit 2' }
+          $global:LASTEXITCODE = 0
+
       - name: Verify word count deduplication
         shell: pwsh
         run: |
@@ -118,6 +133,24 @@ jobs:
           code=$?
           set -e
           test "$code" -eq 2
+      - name: Verify draft gate check
+        run: |
+          bash scripts/draft-gate-check.sh --workspace evals/fixtures/draft-gate-ready --chapter 3
+          for args in "--workspace evals/fixtures/draft-gate-ready --chapter 7" \
+                      "--workspace evals/fixtures/no-frozen --chapter 12" \
+                      "--workspace evals/fixtures/continuation-no-canon --chapter 31"; do
+            set +e
+            bash scripts/draft-gate-check.sh $args >/dev/null
+            code=$?
+            set -e
+            test "$code" -eq 1
+          done
+          set +e
+          bash scripts/draft-gate-check.sh --workspace evals/fixtures/draft-gate-ready >/dev/null 2>&1
+          code=$?
+          set -e
+          test "$code" -eq 2
+
       - name: Verify word count deduplication
         run: |
           workspace="$RUNNER_TEMP/word-count-fixture"

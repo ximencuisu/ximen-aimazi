@@ -1,7 +1,7 @@
 {
   "ownerId": "ximencuisu",
   "slug": "ximen-aimazi",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "publishedAt": 1784736000000,
-  "changelog": "2.8.0: 去 AI 味升级为三层体系（叙事架构/话语流/表面文字）— 新增总入口、架构层、话语流层、诊断量表、模型指纹 5 个参考文件，Phase 6/8/12 与续写 CP1 接入分层路由，新增跨平台去 AI 味扫描脚本与共用词表"
+  "changelog": "2.9.0: 流程接线 — 新增正文门控脚本 draft-gate-check（5 项前置变退出码），pave-chain-check / foreshadow-audit / word-count / deslop-scan 全部接进 Phase 路由；reference_templates 扩为覆盖 59 个参考文件的完整索引并修复 3 个死文件；SKILL.md 补「循环与卷末」路由、同人进度分支与 ERRORS 回路；校验脚本加反向断链检查"
 }

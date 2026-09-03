@@ -34,7 +34,7 @@
 | `feedback_interaction.md` | 交互习惯（跳步偏好/模式偏好） | 用户交互后 |
 | `user_profile.md` | 用户创作偏好和风格倾向 | 持续学习更新 |
 | `reference_tools.md` | 工具脚本索引 | 初始化时 |
-| `reference_templates.md` | 模板文件索引 | 初始化时 |
+| `reference_templates.md` | 模板 + `references/` 全量索引 | 初始化时 |
 
 ### 分层管理（防止文件膨胀）
 
@@ -71,19 +71,7 @@
 - [用户画像](memory/user_profile.md) — 用户的创作偏好、写作风格倾向
 
 ## 参考 (Reference)
-- [工具脚本](memory/reference_tools.md) — 初始化脚本、字数统计等工具位置
-- [模板索引](memory/reference_templates.md) — 各模板文件用途和调用时机
+- [工具脚本](memory/reference_tools.md) — 初始化、正文门控、字数统计、伏笔审计、去 AI 味扫描等脚本位置与退出码
+- [模板与参考库索引](memory/reference_templates.md) — 模板用途，以及 `references/` 下**全部**参考文件按 Phase 分组的加载时机
 
-### v2.6 新增 references 文件
-
-以下文件在 v2.6.0 新增，已同步至 SKILL.md 参考资料表和 AGENTS.md 配置参考清单：
-
-| 文件 | 用途 | 何时加载 |
-|------|------|---------|
-| `references/faction-design.md` | 势力设计（层级/利益/关系/节奏/互动） | Phase 2/3 涉及多势力冲突时 |
-| `references/timeline-and-naming.md` | 时间线格式/时间跳跃/章节命名/卷首尾/字数控制 | Phase 7/8 细纲规划、卷结束检查点 |
-| `references/outline-structure.md` | 大纲结构设计 | Phase 6 大纲生成 |
-| `references/outline-eight-lines.md` | 八线大纲法 | Phase 6 大纲生成 |
-| `references/outline-conflict-design.md` | 大纲冲突设计 | Phase 6 大纲生成 |
-| `references/hook-ending.md` | 章末钩子设计 | Phase 8/10 细纲与正文 |
-| `references/hook-opening.md` | 章首钩子设计 | Phase 8/10 细纲与正文 |
+> 参考库索引是单一入口：新增 `references/*.md` 必须登记到 `memory/reference_templates.md`（或在 SKILL.md 的阶段路由里点名），否则 `scripts/validate-skill.*` 的反向断链检查会报错。不要在本文件里维护第二份参考清单。

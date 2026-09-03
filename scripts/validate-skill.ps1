@@ -230,7 +230,7 @@ function Resolve-MarkdownReference([string]$Reference) {
 }
 
 function Test-MarkdownReferences {
-    $scanRoots = @('SKILL.md', 'README.md', 'references', 'assets', 'memory') |
+    $scanRoots = @('SKILL.md', 'README.md', 'AGENTS.md', '.claude/CLAUDE.md', 'references', 'assets', 'memory') |
         ForEach-Object { Join-Path $rootPath $_ } |
         Where-Object { Test-Path -LiteralPath $_ }
 
@@ -310,6 +310,29 @@ function Test-MarkdownReferences {
     }
 }
 
+# Reverse dead-link check: every file under references/ must be routable at runtime.
+# Test-MarkdownReferences only proves "referenced files exist"; this proves
+# "existing files are referenced", so no reference file becomes unreachable content.
+# Routers = SKILL.md (phase routing) + memory/reference_templates.md (resource index).
+function Test-ReferenceReachability {
+    $refDir = Join-Path $rootPath 'references'
+    if (-not (Test-Path -LiteralPath $refDir)) { return }
+
+    $routerText = ''
+    foreach ($router in @('SKILL.md', 'memory/reference_templates.md')) {
+        $routerPath = Join-Path $rootPath $router
+        if (Test-Path -LiteralPath $routerPath) {
+            $routerText += (Get-Text $routerPath) + "`n"
+        }
+    }
+
+    foreach ($file in (Get-ChildItem -LiteralPath $refDir -File -Filter '*.md' | Sort-Object Name)) {
+        if (-not $routerText.Contains($file.Name)) {
+            Add-Error "references/$($file.Name) is unreachable: name it in SKILL.md or memory/reference_templates.md."
+        }
+    }
+}
+
 function Compare-FileSet([string]$LeftDir, [string]$RightDir, [string]$LeftLabel, [string]$RightLabel) {
     if (-not (Test-Path -LiteralPath $LeftDir)) { return }
     if (-not (Test-Path -LiteralPath $RightDir)) {
@@ -371,6 +394,7 @@ Test-Evals
 Test-NoSecondarySkillDoc
 Test-AgentMetadata
 Test-MarkdownReferences
+Test-ReferenceReachability
 Test-WorkspaceConsistency
 
 if ($errors.Count -gt 0) {

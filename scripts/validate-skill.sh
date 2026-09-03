@@ -322,7 +322,7 @@ _list_files() {
 }
 
 test_markdown_references() {
-    local -a scan_paths=("$ROOT/SKILL.md" "$ROOT/README.md")
+    local -a scan_paths=("$ROOT/SKILL.md" "$ROOT/README.md" "$ROOT/AGENTS.md" "$ROOT/.claude/CLAUDE.md")
     [[ -d "$ROOT/references" ]] && scan_paths+=("$ROOT/references")
     [[ -d "$ROOT/assets" ]] && scan_paths+=("$ROOT/assets")
     [[ -d "$ROOT/memory" ]] && scan_paths+=("$ROOT/memory")
@@ -371,6 +371,32 @@ test_markdown_references() {
     done < <(sort -u "$missing_file")
 
     rm -f "$missing_file"
+}
+
+# ---------------------------------------------------------------------------
+# 参考库可达性（反向断链）：references/ 下的每个文件都必须能被路由到。
+# 正向检查只保证"引用的文件存在"；这里保证"存在的文件被引用"，否则参考文件
+# 会变成运行期永远加载不到的死内容。
+# 路由入口 = SKILL.md（阶段路由）+ memory/reference_templates.md（资源索引）。
+# ---------------------------------------------------------------------------
+test_reference_reachability() {
+    local ref_dir="$ROOT/references"
+    [[ -d "$ref_dir" ]] || return 0
+
+    local router_text=""
+    local router
+    for router in "$ROOT/SKILL.md" "$ROOT/memory/reference_templates.md"; do
+        [[ -f "$router" ]] && router_text+="$(cat "$router")"$'\n'
+    done
+
+    local f base
+    for f in "$ref_dir"/*.md; do
+        [[ -f "$f" ]] || continue
+        base=$(basename "$f")
+        if [[ "$router_text" != *"$base"* ]]; then
+            add_error "references/$base is unreachable: name it in SKILL.md or memory/reference_templates.md."
+        fi
+    done
 }
 
 # ---------------------------------------------------------------------------
@@ -428,6 +454,7 @@ test_skill_size_and_evals
 test_no_secondary_skill_doc
 test_agent_metadata
 test_markdown_references
+test_reference_reachability
 test_workspace_consistency
 
 if (( ${#ERRORS[@]} > 0 )); then

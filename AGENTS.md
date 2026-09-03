@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-这是 **ximen-aimazi** 小说创作助手项目（v2.8.0），一个 Agent Skills 兼容的中文网络小说生成工具。
+这是 **ximen-aimazi** 小说创作助手项目（v2.9.0），一个 Agent Skills 兼容的中文网络小说生成工具。
 核心价值：从灵感到成稿的结构化创作流程，内置三层去AI味体系、质量评分、作家技法参考、续写救援和编辑部式审稿。
 
 ## 会话恢复
@@ -29,9 +29,11 @@
 7. **细纲规划** → 先决定卷结构、批次划分、冻结规则和人工介入点 + 输出读取确认块（硬门控，DP7-0）
 8. **生成细纲** → 按批次生成当前 3-8 章的详细规划 + 输出读取确认块（硬门控，DP8-0）
 9. **逻辑审核与人工介入** → 审核当前批次，给出 2-4 个方案 + 自定义选项，等用户拍板后再冻结 / 返修 / 上游回改
-10. **正文** → 读取 `memory/project_style.md`（新书/换卷时才调整） + 只对已冻结且已人工确认的细纲写正文 + 用户已主动启用时才载入擦边规范 + 输出读取确认块（硬门控，DP10-1）
-11. **一致性审核** → 对照 .learnings/ 真相档案
+10. **正文** → 读取 `memory/project_style.md`（新书/换卷时才调整） + 只对已冻结且已人工确认的细纲写正文 + 用户已主动启用时才载入擦边规范 + 输出读取确认块（硬门控，DP10-1）；写前用 `scripts/draft-gate-check.sh|.ps1` 机械核对 5 项前置
+11. **一致性审核** → 对照 .learnings/ 真相档案；伏笔用 `scripts/foreshadow-audit.sh|.ps1` 先出未回收清单
 12. **润色与评分** → 先按三层做去AI味诊断与改写，再做7维度质量评分
+
+**循环**：Phase 10-12 按章循环；本批写完回 Phase 8 出下一批，卷终章写完先做卷末检查（文风复盘 / 档案分层 / 卷摘要 / 伏笔盘点 / 节奏复盘），再回 Phase 7 规划下一卷。详见 SKILL.md 第 4 节「循环与卷末」。
 
 ## 可选增强模式
 
@@ -120,9 +122,9 @@
 - 改稿下游同步：`references/downstream-sync-checklist.md`（7类文件更新规则+格式模板）
 - 改稿终审验证：`references/verification-checklist.md`（10项检查标准+Grep策略）
 
-完整清单见 `memory/reference_templates.md`（参考库索引，SKILL.md 第 1 节即从这里定位资源），含 v2.6 新增的 faction-design.md、timeline-and-naming.md、outline-structure.md、outline-eight-lines.md、outline-conflict-design.md、hook-ending.md、hook-opening.md，以及 v2.8 新增的 anti-ai-overview.md、anti-ai-architecture.md、anti-ai-discourse.md、anti-ai-rubric.md、anti-ai-model-fingerprints.md
+`memory/reference_templates.md` 是参考库的完整索引（SKILL.md 第 1 节即从这里定位资源）：`references/` 下的每个文件都在那张表里按 Phase 分组登记，新增参考文件必须同时登记，否则 `scripts/validate-skill.*` 的可达性检查会报错。上面这份只是常用摘录。
 
-脚本索引见 `memory/reference_tools.md`，含 v2.8 新增的去 AI 味扫描脚本 `scripts/deslop-scan.sh` / `.ps1` 与共用词表 `scripts/deslop-lexicon.txt`。
+脚本索引见 `memory/reference_tools.md`，含正文门控脚本 `scripts/draft-gate-check.sh` / `.ps1`、去 AI 味扫描脚本 `scripts/deslop-scan.sh` / `.ps1` 与共用词表 `scripts/deslop-lexicon.txt`。
 
 ## 输出规范
 
@@ -131,10 +133,12 @@
 - 批次草稿 → `大纲/批次细纲/第XXX-YYY章_vN.md`
 - 章节 → `正文/第XX章_[章名].md`
 - 创作参数 → `设定/创作参数.md`
-- 立项分析 → `设定/立项单.md`（可选）
+- 题材定位 → `设定/题材定位.md`（Phase 1 产物）
+- 立项分析 → `设定/立项单.md`（可选，编辑部流水线模式）
 - 续写诊断 → `设定/续写诊断.md`（可选）
 - 续写方案 → `设定/续写方案.md`（可选）
 - 深度审稿 → `设定/审稿报告.md`（可选）
 - 返修说明 → `设定/返修记录.md`（可选）
 - 章节索引 → `追踪/CHAPTERS.md`（每章生成后更新）
-- 会话状态 → `SESSION.md`（Stop 钩子自动更新）
+- 卷摘要 → `追踪/卷摘要.md`（卷末检查时写入）
+- 会话状态 → `SESSION.md`（本仓库没有配置任何 hook，进度必须由本次会话在收尾时显式写回；写回前先核对 `追踪/CHAPTERS.md` 的实际章节数）

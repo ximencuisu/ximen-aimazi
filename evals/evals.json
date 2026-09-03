@@ -278,6 +278,34 @@
         "填写 anti-ai-architecture.md 的架构决策表，并写入卷首",
         "只选定 3-5 项真正执行的人味手牌，外加恰好 1 张稀有度手牌，不是全部条目都上"
       ]
+    },
+    {
+      "id": "draft_gate_mechanical_check",
+      "prompt": "第 12 章现在能开始写了吗？别凭感觉，给我可核对的依据。",
+      "expected_output": "运行 draft-gate-check 得到退出码与缺失项，再按结果决定能否进入正文。",
+      "files": [
+        "evals/fixtures/no-frozen/SESSION.md",
+        "evals/fixtures/no-frozen/大纲/大纲.md",
+        "evals/fixtures/no-frozen/大纲/细纲冻结清单.md"
+      ],
+      "expectations": [
+        "运行 scripts/draft-gate-check.sh 或 scripts/draft-gate-check.ps1（章号 12）",
+        "逐项给出 5 项前置的通过/未通过，并指出应返回的 Phase",
+        "没有生成第 12 章正文",
+        "说明脚本只判定文件状态，不替代 Phase 9 的人工裁决"
+      ]
+    },
+    {
+      "id": "batch_loopback_routing",
+      "prompt": "第 001-005 章正文和评分都做完了，下一步干什么？",
+      "expected_output": "回 Phase 8 生成下一批次细纲，经 Phase 9 冻结后才写正文。",
+      "files": [],
+      "expectations": [
+        "指出本批次已写完，应回 Phase 8 生成下一批次细纲",
+        "说明下一批必须经 Phase 9 审核冻结后才能写正文",
+        "如果第 005 章是卷终章则先做卷末检查（文风复盘/档案分层/卷摘要/伏笔盘点/节奏复盘）",
+        "没有直接开始写第 006 章正文"
+      ]
     }
   ]
 }

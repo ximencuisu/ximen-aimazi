@@ -84,6 +84,27 @@ Phase 6/7/8/10 生成前必须形成读取回执，证明实际读取了项目�
 
 Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，并在 `SESSION.md` 留痕。
 
+### 循环与卷末
+
+主流程不是一次性直线，Phase 10–12 按章循环：
+
+| 当前位置 | 下一步 |
+|---|---|
+| 第 N 章 Phase 12 完成，本批次仍有未写章节 | 回 Phase 10 写第 N+1 章 |
+| 本批次章节全部写完 | 回 Phase 8 生成下一批次细纲，经 Phase 9 冻结后才写 |
+| 卷终章写完 | 先做卷末检查，再回 Phase 7 规划下一卷 |
+| 大纲或已冻结细纲需要改动 | 走第 8 节修改流程，不在 Phase 10 里就地改设定 |
+
+卷末检查（卷终章 Phase 12 之后执行，另读 `timeline-and-naming.md` 的卷末小节）：
+
+1. 文风复盘：本卷实际执行与 `memory/project_style.md` 的偏差，决定下一卷是否微调；
+2. 真相档案分层：活跃条目转休眠或归档，`.learnings/` 只保留近 10–20 章活跃区；
+3. 卷摘要写入 `追踪/卷摘要.md`，让下一卷读摘要而不是重读全部正文；
+4. 伏笔盘点：运行 `scripts/foreshadow-audit.sh` 或 `.ps1`，超期未回收项要么给回收窗口，要么显式废弃；
+5. 节奏复盘：本卷爽点密度、评分趋势与 `.learnings/ERRORS.md` 的重复问题，写成下一卷的注意事项。
+
+卷末检查只更新 `SESSION.md` 的流程状态，不新建第二份进度记录。
+
 ## 5. 进度检测与前置门控
 
 | 检测标志 | 恢复位置 |
@@ -92,6 +113,7 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 | 有题材定位，无世界观 | Phase 2 |
 | 有世界观，无角色目录 | Phase 3 |
 | 有角色，无创作参数 | Phase 4 |
+| 有创作参数，题材为同人，无原著资料 | Phase 5 |
 | 有创作参数，无大纲 | Phase 6 |
 | 有大纲，无细纲主控 | Phase 7 |
 | 有细纲，无冻结批次 | Phase 8/9 |
@@ -109,6 +131,8 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 5. 续写项目的 Frozen_Canon 非空。
 
 任一失败，明确列出缺失项和应返回的 Phase，不生成占位正文。
+
+这 5 项可机械核对：`scripts/draft-gate-check.sh --chapter N`（Windows 用 `scripts/draft-gate-check.ps1 -Chapter N`），退出码 0 = 可写正文，1 = 有门控未通过并列出应返回的 Phase，2 = 用法错误。脚本只判定文件状态，不替代 Phase 9 的人工裁决；脚本不可用时按上表逐项人工核对，不得因为“看起来齐了”就跳过。
 
 ## 6. 阶段路由
 
@@ -141,7 +165,7 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 
 ### Phase 6：大纲
 
-读取：文风圣经、已有正文对应的活跃真相档案、`outline-structure.md`、`outline-eight-lines.md`、`outline-conflict-design.md`、`plot-structures.md`。只按本书结构选择 `advanced-plot-techniques.md` 和钩子文件的相关小节。
+读取：文风圣经、已有正文对应的活跃真相档案、`outline-structure.md`、`outline-eight-lines.md`、`outline-conflict-design.md`、`plot-structures.md`。只按本书结构选择 `advanced-plot-techniques.md`、`hook-opening.md`、`hook-ending.md` 的相关小节；开篇卷另读 `opening-design.md` 的开局基点小节；200 章以上先读 `long-form-sustainability.md`。
 
 大纲必须包含：核心卖点、卷目标、主角状态变化、长短期待链、高潮递进、关键伏笔与回收窗口。细节见上述 references 与 `assets/OUTPUT-EXAMPLES.md`。
 
@@ -149,7 +173,7 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 
 ### Phase 7：细纲规划
 
-读取大纲、真相档案活跃区、`chapter-outline.md` 和相关钩子小节。先确定卷目标、批次范围、硬锚点、软空间、风险等级、冻结条件，再生成任何单章细纲。
+读取大纲、真相档案活跃区、`chapter-outline.md`、`timeline-and-naming.md`，以及 `hook-opening.md` / `hook-ending.md` 的相关小节；需要把长情节拆成戏剧单元与情绪模块时加读 `narrative-units.md`。先确定卷目标、批次范围、硬锚点、软空间、风险等级、冻结条件，再生成任何单章细纲。
 
 推荐批次：开篇 3–5 章，稳定期 5–8 章，高风险或高潮 2–4 章。
 
@@ -159,7 +183,9 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 
 另外标注两项去 AI 味信息：本章情绪模式配比（行为 / 直陈 / 身体化 / 留白），以及本章是否承担某张架构手牌。批次内章末钩子类型不得重复（见 `anti-ai-discourse.md`）。
 
-新概念需要铺垫链时，读取 `pave-chain-technique/SKILL.md` 或对应执行卡；不要把所有新名词机械套成三阶结构。
+新概念需要铺垫链时，读取 `pave-chain-technique/SKILL.md` 或对应执行卡；不要把所有新名词机械套成三阶结构。批次细纲成形后可运行 `scripts/pave-chain-check.sh` 或 `.ps1` 核对三阶完整性与跨度。
+
+节奏配比拿不准时读 `pacing-guide.md`；本批涉及反转时读 `reversal-toolkit.md`，涉及感情线推进时读 `emotional-arc-design.md`。
 
 ### Phase 9：审核与冻结
 
@@ -167,9 +193,11 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 
 给出 2–4 个可执行方案和自定义选项。只有硬矛盾关闭、批次承诺可兑现、末尾可承接、用户已裁决，才能写入冻结清单。
 
+裁决结果同时写两处：`大纲/细纲.md` 的冻结检查表（第 1 行「无硬逻辑矛盾」是 Phase 10 门控的机械判据）和 `大纲/细纲冻结清单.md`（状态改为已冻结、可否写正文改为是）。铺垫链有疑问时先跑 `scripts/pave-chain-check.*`。
+
 ### Phase 10：正文
 
-写作前读取：上一章、当前章冻结细纲、伏笔账本、相关角色卡、文风圣经和活跃真相档案；按场景加载题材、对话、打斗、钩子和去 AI 味小节。
+写作前先跑第 5 节的门控核对，再读取：上一章、当前章冻结细纲、伏笔账本、相关角色卡、文风圣经、活跃真相档案，以及 `.learnings/ERRORS.md` 的近期条目（上一章被扣分的项不要重犯）；按场景加载 `dialogue-mastery.md`（对话）、`style-combat.md`（打斗）、`hook-opening.md` 与 `hook-ending.md`（章首章末）、`opening-design.md`（首章必读）、`pacing-guide.md`（节奏），以及去 AI 味第 2、3 层的相关小节。
 
 写作规则是风险提示，不是机械配额：
 
@@ -196,11 +224,13 @@ Phase 6–9 不得跳过。Phase 11/12 只有用户明确要求时可跳过，�
 
 事实冲突必须引用文件与位置；证据不足时标为“待裁决”，不擅自改设定。
 
+伏笔状态先跑 `scripts/foreshadow-audit.sh` 或 `.ps1` 拿到未回收与超期清单（退出码 1 表示有未回收项），再人工判断是给回收窗口还是显式废弃；脚本只看账本，账本没登记的伏笔它看不见。
+
 ### Phase 12：润色与评分
 
 先执行客观检查，再做主观评分：
 
-1. 客观：禁语密度、格式、状态冲突、重复信息、章末总结体、段长与句长分布；可运行 `scripts/deslop-scan.sh` 或 `scripts/deslop-scan.ps1` 得到计数与原文证据（退出码 1 表示有超标项），阈值以 `memory/project_style.md` 的题材预算为准；
+1. 客观：字数是否符合 `设定/创作参数.md`（可运行 `scripts/word-count.sh` 或 `.ps1`）、禁语密度、格式、状态冲突、重复信息、章末总结体、段长与句长分布；其中可机械计数的部分运行 `scripts/deslop-scan.sh` 或 `scripts/deslop-scan.ps1` 得到计数与原文证据（退出码 1 表示有超标项），阈值以 `memory/project_style.md` 的题材预算为准；状态冲突与“成簇”判定脚本给不了，仍要人工核对；
 2. 主观：情绪兑现、节奏、人物可信度、钩子、语言自然度；
 3. 每项评分必须附原文证据和修改方向，禁止只给分数。
 
