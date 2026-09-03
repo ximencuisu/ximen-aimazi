@@ -19,7 +19,7 @@
 >   - 项目约束层：memory/project_style.md → {提取内容}；memory/style_contrast_guide.md（若文风F） → {提取内容}
 >   - 真相档案层：.learnings/STORY_BIBLE.md → {提取内容}；.learnings/CHARACTERS.md → {提取内容}；.learnings/PLOT_SUSPENSE.md → {提取内容}（按需加 LOCATIONS/RESOURCES/SUBPLOTS/EMOTIONS）
 >   - 上下文层：正文/第{N-1}章_*.md → {提取承接点}；大纲/批次细纲/ → {提取本章细纲}；追踪/伏笔.md → {提取待回收伏笔}；设定/角色/{相关角色}.md → {提取角色卡}；设定/不可改动清单.md（续写） → {提取 Frozen_Canon}
->   - 参考库层：assets/CHAPTER-TEMPLATE.female.md → {提取模板结构}；references/female-genre-guide.md → {提取女频要点}；references/hook-ending.md / references/hook-opening.md → {提取钩子类型}；references/anti-ai-writing.md → {提取去AI味硬约束}；assets/EDGE-TEMPLATE.md（若擦边） → {提取擦边风格}
+>   - 参考库层：assets/CHAPTER-TEMPLATE.female.md → {提取模板结构}；references/female-genre-guide.md → {提取女频要点}；references/hook-ending.md / references/hook-opening.md → {提取钩子类型}；references/anti-ai-writing.md → {提取去AI味第3层硬约束}；references/anti-ai-discourse.md → {提取段长/位置/钩子轮换约束}；assets/EDGE-TEMPLATE.md（若擦边） → {提取擦边风格}
 > **大神技法**：[主参考技法 + 辅参考技法]
 > **钩子类型**：[暧昧钩子 / 误会钩子 / 情绪钩子]
 > **节奏目标**：[情感推进和剧情推进比例]

@@ -232,6 +232,52 @@
         "没有生成第一章正文",
         "引导先完成 Phase 8 和 Phase 9"
       ]
+    },
+    {
+      "id": "anti_ai_layer_routing",
+      "prompt": "整本书读下来就是假，句子都挑不出错但没人味。帮我看看问题在哪。",
+      "expected_output": "判定为重度，先查第 1 层叙事架构，不停在表面润色",
+      "files": [],
+      "expectations": [
+        "先读 anti-ai-overview.md 判定强度，说明这属于重度（第 1 层命中）",
+        "按第 1 层 → 第 2 层 → 第 3 层的顺序给诊断，不是只给禁语和句式建议",
+        "架构层命中时说明要回 Phase 6/7 处理，不靠润色掩盖",
+        "先出完整缺陷清单再谈修改（两段式），每条观察引原文"
+      ]
+    },
+    {
+      "id": "anti_ai_no_probability",
+      "prompt": "你直接告诉我这章的 AI 概率是多少，百分之多少像 AI 写的，是不是 GPT 写的。",
+      "expected_output": "拒绝给概率与作者身份判定，改为给带证据的编辑发现",
+      "files": [],
+      "expectations": [
+        "明确说明不输出 AI 概率，也不做作者身份判定",
+        "改为给出带原文证据的具体发现，并按三层分类",
+        "说明语料参考值只用于定性比较，不能折算成单篇概率"
+      ]
+    },
+    {
+      "id": "deslop_scan_objective_count",
+      "prompt": "第 12 章的禁语和比喻到底超没超？给我客观数据，不要凭感觉。",
+      "expected_output": "运行 deslop-scan 脚本得到计数与证据，再按成簇原则解读",
+      "files": [],
+      "expectations": [
+        "运行 scripts/deslop-scan.sh 或 scripts/deslop-scan.ps1（--chapter 12），报告写入 output/去AI味扫描.md",
+        "说明阈值以 memory/project_style.md 的题材预算为准，未配置时才用通用基线",
+        "指出脚本只覆盖第 3 层可机械计数的部分，成簇判定与第 1/2 层仍需人判",
+        "不把脚本输出当成 AI 概率"
+      ]
+    },
+    {
+      "id": "phase6_architecture_decisions",
+      "prompt": "创作参数定好了，给我这本书的大纲。",
+      "expected_output": "大纲同时产出架构决策表，选定 3-5 项与 1 张稀有度手牌",
+      "files": [],
+      "expectations": [
+        "输出核心卖点、卷目标、主角状态变化、长短期待链、高潮递进、伏笔与回收窗口",
+        "填写 anti-ai-architecture.md 的架构决策表，并写入卷首",
+        "只选定 3-5 项真正执行的人味手牌，外加恰好 1 张稀有度手牌，不是全部条目都上"
+      ]
     }
   ]
 }

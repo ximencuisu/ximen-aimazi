@@ -3,7 +3,7 @@
 中文网文创作 Agent Skill — 从灵感到成稿的结构化创作 + 去 AI 味 + 深度技法 + 续写引擎。
 
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-blue)](https://agentskills.io)
-[![Version](https://img.shields.io/badge/version-v2.7.1-green)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.8.0-green)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ## 这是什么
@@ -13,7 +13,7 @@
 - 一句话方向 → 完整创作方案 → 大纲 → 细纲 → 正文 → 审校 → 评分
 - 记忆系统维护角色、伏笔、地点、资源、情感线的一致性
 - 跨会话恢复，断点续写不丢上下文
-- 内置去 AI 味 6 门禁 + 三遍法 + 7 维质量评分
+- 内置去 AI 味三层体系（叙事架构 / 话语流 / 表面文字）+ 三遍法 + 7 维质量评分
 - 作家技法参考、续写引擎、编辑部流水线、深度审稿、去AI味专项五种增强模式
 - 关键阶段强制调用参考库：大纲/细纲/正文/润色必须读取文风圣经、爽点库、剧情技法库和作家技法参考，并在输出中标注调用来源
 - **v2.2.0**：续写功能全面增强 — CP1-CP3 准备阶段、风格指纹比对、不可改动清单门控
@@ -26,6 +26,7 @@
 - **v2.6.0 新增**：系统性审查完善 — 模板一致性（女频四层读取确认块/workspace 模板对齐）、引用清理（outline-arrangement/hook-techniques 拆分、anti-ai 循环引用清理）、覆盖盲区（faction-design/timeline-and-naming 新增、writing-craft/genre-frameworks/market-methodology 补章）、测试覆盖（evals 20 用例+10 触发用例）、脚本工具（validate-skill.sh/foreshadow-audit/pave-chain-check 跨平台）、文档一致性（EMOTIONS 三层统一/LOCATIONS 阈值统一/配置参考索引补全）
 - **v2.7.0 新增**：工作流可靠性升级 — 272 行渐进式入口、会话与伏笔单一真相源、平台/题材动态参数和评分、能力中立工具描述、20 个可判定功能评测 + 20 个触发/近似误触评测、Windows/Linux CI，以及初始化、字数统计、伏笔审计的跨平台兼容修正
 - **v2.7.1**：一致性维护 — `.claude/CLAUDE.md` 瘦身为指向 SKILL.md 的薄壳（消除与主入口的流程分叉，版本号改为单一真相源）、5 个超大参考文件（题材框架/高级技法/人物设计/章尾钩子/大纲结构）新增行号区间跳读索引、校验脚本补 AGENTS.md 版本声明一致性检查
+- **v2.8.0 新增**：去 AI 味升级为三层体系 — 叙事架构（Phase 6-8）/ 话语流（Phase 8-10）/ 表面文字（Phase 10-12）分层诊断与分层修改，新增总入口、架构层、话语流层、六组诊断量表、模型指纹校正 5 个参考文件；Phase 6 填架构决策表、Phase 8 标情绪模式配比与钩子轮换、Phase 12 按层路由、续写 CP1 反推原作架构选择；新增跨平台去 AI 味扫描脚本（`deslop-scan.sh` / `.ps1` + 共用词表）把可机械计数的表面层指标做成带原文证据的报告
 
 ## 适合什么场景
 
@@ -271,6 +272,21 @@ git clone https://github.com/ximencuisu/ximen-aimazi.git
 
 统计结果会写入工作区的 `output/字数统计.md`，兼容旧版 `output/第*.md` 路径。
 
+### 去 AI 味扫描（表面层客观计数）
+
+```bash
+# macOS / Linux（需要 perl）
+./scripts/deslop-scan.sh --workspace ../novels/我的小说名            # 默认扫最新一章
+./scripts/deslop-scan.sh --workspace ../novels/我的小说名 --chapter 12
+
+# Windows
+.\scripts\deslop-scan.ps1 -Workspace ..\novels\我的小说名 -Chapter 12
+```
+
+报告写入工作区的 `output/去AI味扫描.md`：禁语密度、比喻频率、包装式情绪句、身体套件、对话标签、段长与句长分布，每条命中附原文证据。退出码 `0` 无超标项、`1` 有超标项、`2` 用法错误。
+
+词表与阈值集中在 `scripts/deslop-lexicon.txt`（bash 与 PowerShell 两个实现共用，改一处即同时生效）。脚本只覆盖第 3 层里能机械计数的部分，**不输出 AI 概率**；成簇判定、免检清单和第 1/2 层（叙事架构、话语流）仍由人按 `references/anti-ai-*.md` 判断。
+
 ### 开始对话
 
 ```text
@@ -365,11 +381,24 @@ git clone https://github.com/ximencuisu/ximen-aimazi.git
 |------|------|
 | `female-genre-guide.md` | 女频题材框架、核心情绪、爽点设计、角色设计、开头模板、钩子设计 |
 
+### 去 AI 味三层体系
+
+| 文件 | 内容 |
+|------|------|
+| `anti-ai-overview.md` | 总入口：三层路由、四种操作、校准三原则、免检清单、强度分级、规则优先级 |
+| `anti-ai-architecture.md` | 第 1 层 叙事架构（Phase 6-8 使用）：架构决策表、回声测试、情绪模式配比、人物网络 |
+| `anti-ai-discourse.md` | 第 2 层 话语流（Phase 8-10 使用）：段落隐含问题、首句抽取测试、中段塌陷、位置指纹、钩子轮换 |
+| `anti-ai-writing.md` | 第 3 层 表面文字（Phase 10-12 使用）：禁语密度、句式、去欧化、三遍法、禁用词表 |
+| `anti-ai-rubric.md` | 诊断量表：六组，一次一组，每条必须引原文，不折算 AI 概率 |
+| `anti-ai-model-fingerprints.md` | 已知起草模型时的额外校正 |
+| `banned-words.md` / `anti-ai-detection.md` | 指向上面文件的薄壳索引，保留旧路径兼容 |
+
+配套脚本：`scripts/deslop-scan.sh` / `deslop-scan.ps1` 负责第 3 层可机械计数的部分，词表见 `scripts/deslop-lexicon.txt`。
+
 ### 其他核心参考
 
 | 文件 | 内容 |
 |------|------|
-| `anti-ai-writing.md` | 去 AI 味完整指南（含检测清单+禁用词表） |
 | `quality-check.md` | 质量评分系统 |
 | `editorial-pipeline.md` | 编辑部流水线 |
 | `advanced-audit.md` | 深度审稿清单 |
@@ -403,7 +432,7 @@ ximen-aimazi/
 │   ├── PROMPT-TEMPLATE.md      # 提示词空白模板
 │   ├── LEARNINGS-TEMPLATE.md   # 真相档案模板
 │   └── workspace/              # init-novel 使用的项目级模板
-├── references/                 # 按需加载的参考资料（54 个文件）
+├── references/                 # 按需加载的参考资料（59 个文件）
 │   ├── style-*.md              # 题材风格模块（11 个）
 │   ├── writing-*.md            # 写作技法模块（2 个）
 │   ├── continuation-overview.md # 续写流程概览（v2.5 拆出）
@@ -416,11 +445,12 @@ ximen-aimazi/
 │   ├── creative-*.md           # 创作策略模块
 │   ├── female-*.md             # 女频专项模块（1 个）
 │   ├── platform-guide.md       # 平台适配指南
-│   ├── anti-ai-*.md / banned-words.md # 去AI味模块（3 个）
+│   ├── anti-ai-*.md / banned-words.md # 去AI味三层体系（8 个：总入口/架构/话语流/表面/量表/模型指纹/两个薄壳索引）
 │   └── ...                     # 更多参考资料
 ├── memory/                     # skill 仓库默认/示例记忆（含 style_contrast_guide.md v2.4）
 ├── .learnings/                 # skill 仓库默认/示例事实档案
-└── scripts/                    # 初始化与字数统计脚本
+├── evals/                      # 功能评测、触发评测与脚本 fixtures
+└── scripts/                    # 初始化、字数统计、伏笔审计、铺垫链检查、去AI味扫描、校验脚本
 ```
 
 `init-novel` 创建的小说工作区结构：

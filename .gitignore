@@ -22,4 +22,7 @@ Thumbs.db
 # 如果只想保留模板，取消下面一行的注释：
 # output/第*.md
 
+# 脚本 fixture 的运行产物（测试时生成，不提交）
+evals/fixtures/*/output/
+
 backup/

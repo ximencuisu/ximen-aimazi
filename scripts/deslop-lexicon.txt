@@ -1,0 +1,49 @@
+# 去 AI 味表面层扫描词表（deslop-scan.sh / .ps1 共用的唯一词表）
+#
+# 词条与阈值全部来自 references/anti-ai-writing.md（第 3 层）附录 A/B；
+# 判定原则见 references/anti-ai-overview.md 第 5-7 节：单次命中不算证据，成簇才算。
+# 阈值是**未配置题材预算时的通用基线**；memory/project_style.md 配置了预算时以预算为准。
+#
+# 格式：制表符分隔 7 个字段
+#   id <TAB> label <TAB> severity <TAB> mode <TAB> limit <TAB> scope <TAB> terms
+#
+#   severity  hard = 计入超标项并影响退出码；hint = 只记录提示，不影响退出码；meta = 供脚本内部统计
+#   mode      each    每个词单独判：同一词命中次数 > limit 即超标（脚本对"成簇"的机械近似）
+#             total   本组命中总数 > limit 即超标
+#             density 每千中文字命中次数 > limit 即超标
+#             tag_fancy / tag_plain  对话标签统计，由脚本比较两者
+#   scope     chapter 全章；tail 末尾两段；head 首段
+#   terms     正则片段，用 | 连接；脚本按"实际命中的字面串"计数，组内可安全使用 (?:...)
+#             只用两个引擎都支持的写法：字面汉字、字符组（如 [一-龥]）、前后瞻。
+#             不要使用只在单一引擎生效的码点转义写法（例如 Perl 专有的十六进制码点转义）。
+#
+# 字段数说明：id / label / severity / mode / limit / scope / terms 共 7 列。
+#
+# 修改本文件即同时改变 bash 与 PowerShell 两个实现，不要把词表复制进脚本。
+#
+# 报告里的「禁用词密度分档」= id 以 banned_ / quota_ / sensitive_ 开头的各组命中合计 ÷ 千字，
+# 分档阈值取 references/anti-ai-writing.md「诊断与分级」：轻度 ≤5 / 中度 6-15 / 重度 >15。
+
+banned_modal	一级禁用词·情态类	hard	each	2	chapter	仿佛|好像|犹如|宛若|一丝|一抹|些许|几分|隐约
+banned_action	一级禁用词·动作类	hard	each	2	chapter	深吸一口气|缓缓|不禁|微微|轻轻|淡淡
+banned_face	一级禁用词·表情类	hard	each	2	chapter	眼中闪过|嘴角勾起|眉头微皱|眉眼低垂|瞳孔微缩
+banned_mind	一级禁用词·心理类	hard	each	2	chapter	心中一动|心头一震|心下了然|心中暗道|心底泛起|不由得
+banned_judge	一级禁用词·判断类	hard	each	2	chapter	不容置疑|不易察觉|显而易见|毫无疑问|不可否认|前所未有
+banned_adj	一级禁用词·形容类	hard	each	2	chapter	坚定|闪烁着光芒|狡黠|深邃|凛冽|冰冷
+banned_trans	一级禁用词·过渡类	hard	each	2	chapter	突然|瞬间|不由自主|情不自禁|自然而然|话锋一转
+sensitive_words	二级禁用词·语境敏感词	hard	density	2	chapter	突然|陡然|骤然|好像|似乎|瞬间|猛地
+toxic_template	最毒禁用句式	hard	total	0	chapter	不是(?:[^，。！？]{1,8})，(?:而)?是|，带着(?:一丝|一股|一抹|几分)|声音不大，却|语气毫无波澜|平静无波|(?:他|她)知道|淬了(?:冰|寒)|心里某个地方|浑身散发着|命运的(?:齿轮|棋局)
+quota_once	禁语表·每章≤1	hard	each	1	chapter	名为|引以为傲|取而代之|令人|不容拒绝|就是现在|他动了|指节泛白|笑容凝固|空气凝固|沉默了|眼神空洞|涟漪|波澜|心湖|深渊|四肢百骸|坠入|溺水之人|张力|共鸣|意味(?!着)|欲望|诗意|沉沦|生理性|虔诚|骨节|恼怒|狰狞
+quota_twice	禁语表·每章≤2	hard	each	2	chapter	一种|带着一丝|他的语气|她的语气
+weak_adverb	弱化副词密度	hard	density	2	chapter	微微|淡淡|缓缓|轻轻|不禁|不由自主
+simile	比喻词	hard	total	1	chapter	就像|好像|仿佛|如同|宛如|犹如|好似|宛若|(?<![想形影图偶雕录音印画])像(?!样)
+emotion_wrapper	包装式情绪句	hard	total	0	chapter	感到(?:了)?(?:一丝|一股|一阵|些许|几分)|(?:心中|心头|心底)(?:涌起|升起|泛起)|涌起(?:一股|一阵)|难以名状|说不清的(?:感觉|情绪|滋味)
+somatic_kit	模板化身体套件	hard	total	2	chapter	眼中闪过|嘴角勾起|指节泛白|瞳孔微缩|心跳如鼓|后背发凉|脊背发凉|喉头发紧|头皮发麻|呼吸一滞|心跳加速
+academic	论文体连词	hard	total	0	chapter	不难看出|由此可见|事实上|综上所述|于是乎|与此同时|从而|因而|诚然|换言之|总而言之
+weak_verb	欧化·弱动词加名词	hard	total	0	chapter	作出决定|作出选择|作出反应|进行分析|进行处理|加以(?:分析|处理|说明)|予以
+translationese	翻译腔句式	hard	total	0	chapter	取而代之的是|最(?:[^，。！？]{1,4})之一|如此(?:[^，。！？]{1,8})以至于|名为(?:[^，。！？]{1,6})的
+chapter_end	章末总结体	hard	total	0	tail	终于明白|这才意识到|不知道的是|未来可期|前途无量|充满希望|注定|这一刻|这一夜|即将来临|人生就是|命运
+hen_feichang	很/非常密度	hint	density	3	chapter	很|非常
+opening_scene	开场定场镜头	hint	total	1	head	清晨|傍晚|黄昏|午后|黎明|夜色|阳光|乌云|细雨|大雨|雪花|微风
+tag_fancy	修饰性对话标签	meta	tag_fancy	0	chapter	沉声道|冷声道|淡淡地?(?:说|道)|幽幽(?:说|道)|悠悠道|朗声道|沉吟道|挑眉道|似笑非笑|意味不明地?(?:说|道)|轻笑道|冷笑道|嗤笑道|柔声道|低声道|轻声道|厉声道|怒道|喝道|叹道|(?:[一-龥]{1,3})地(?:说|道|问|答)
+tag_plain	朴素对话标签	meta	tag_plain	0	chapter	(?:[一-龥]{1,4})(?:说|道)(?=[：，。])|(?:他|她|我|你)说

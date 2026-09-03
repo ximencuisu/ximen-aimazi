@@ -20,8 +20,13 @@ type: reference
 
 | 文档 | 位置 | 用途 |
 |------|------|------|
-| `anti-ai-detection.md` | `references/` | 去AI味详细指南（绝对零度写作） |
-| `quality-check.md` | `references/` | 8维度质量评分标准 |
+| `anti-ai-overview.md` | `references/` | 去AI味总入口（三层路由 + 四种操作 + 校准原则 + 免检清单） |
+| `anti-ai-architecture.md` | `references/` | 去AI味第1层：叙事架构（Phase 6-8） |
+| `anti-ai-discourse.md` | `references/` | 去AI味第2层：话语流（Phase 8-10） |
+| `anti-ai-writing.md` | `references/` | 去AI味第3层：表面文字（禁语表 + 三遍法，Phase 10-12） |
+| `anti-ai-rubric.md` | `references/` | 去AI味诊断量表（六组，必须引原文） |
+| `anti-ai-model-fingerprints.md` | `references/` | 模型指纹与校正（已知起草模型时） |
+| `quality-check.md` | `references/` | 7 维度质量评分标准 |
 | `chapter-outline.md` | `references/` | 章节细纲的分批生成、迭代返修、人工介入与逻辑审核 |
 | `interactive-prompts.md` | `references/` | 交互式提示模板 |
 | `plot-structures.md` | `references/` | 10种经典情节结构 |

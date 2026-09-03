@@ -2,8 +2,8 @@
 
 ## 项目概述
 
-这是 **ximen-aimazi** 小说创作助手项目（v2.7.1），一个 Agent Skills 兼容的中文网络小说生成工具。
-核心价值：从灵感到成稿的结构化创作流程，内置去AI味白描规范、质量评分、作家技法参考、续写救援和编辑部式审稿。
+这是 **ximen-aimazi** 小说创作助手项目（v2.8.0），一个 Agent Skills 兼容的中文网络小说生成工具。
+核心价值：从灵感到成稿的结构化创作流程，内置三层去AI味体系、质量评分、作家技法参考、续写救援和编辑部式审稿。
 
 ## 会话恢复
 
@@ -31,7 +31,7 @@
 9. **逻辑审核与人工介入** → 审核当前批次，给出 2-4 个方案 + 自定义选项，等用户拍板后再冻结 / 返修 / 上游回改
 10. **正文** → 读取 `memory/project_style.md`（新书/换卷时才调整） + 只对已冻结且已人工确认的细纲写正文 + 用户已主动启用时才载入擦边规范 + 输出读取确认块（硬门控，DP10-1）
 11. **一致性审核** → 对照 .learnings/ 真相档案
-12. **润色与评分** → 先做去AI味白描改写，再做7维度质量评分
+12. **润色与评分** → 先按三层做去AI味诊断与改写，再做7维度质量评分
 
 ## 可选增强模式
 
@@ -39,7 +39,7 @@
 2. **半部小说续写** → 用户卡文或已有半部稿时，读取 `references/continuation-engine.md`
 3. **编辑部流水线** → 用户想像工作室一样推进时，读取 `references/editorial-pipeline.md`
 4. **深度审稿** → 关键章节或精修场景，读取 `references/advanced-audit.md`
-5. **去AI味专项** → "太AI了""去味""deslop"时，执行内嵌去AI味检查项+三遍法，读取 `references/anti-ai-writing.md`
+5. **去AI味专项** → "太AI了""去味""deslop"时，先读 `references/anti-ai-overview.md` 判定强度与操作类型，再按三层执行（架构 → 话语流 → 表面文字）；出报告用 `references/anti-ai-rubric.md`
 6. **正文改稿（章节改进流水线）** → 对已写正文做系统性改进（插入场景/修复矛盾/补铺垫/拆分合并）时，五步流水线：审核定位→设计方案→重写正文→同步7类下游文件→独立终审验证。支持子代理时使用隔离 reviewer；不支持时按同一清单执行 solo 复验。读取 `references/downstream-sync-checklist.md` + `references/verification-checklist.md`
 
 ## 记忆文件（真相档案）
@@ -65,13 +65,29 @@
 
 ## 去AI味核心禁令
 
-- **比喻词按题材限频**：优先执行 `memory/project_style.md` 的预算；未配置时使用 `references/anti-ai-writing.md` 通用基线
-- **避免无功能的情绪标签**：优先用动作和选择展示；关键自我认知可直接表达
-- **禁止禁语表高频滥用**：冷笑/颤抖/泛白/勾起弧度/空气凝固
-- **禁止欧化表达**：他很高/作出决定/被激怒
-- **避免整章同长度段落**：段落长短服从场景节奏，超长段落应拆分
+三层结构：**叙事架构 → 话语流 → 表面文字**。总入口 `references/anti-ai-overview.md`。只做表面层等于给同一副骨架换皮。
 
-详见 SKILL.md 第 731-754 行与 `references/anti-ai-writing.md`
+架构层（最贵，Phase 6-8 定）：
+
+- **禁止旁白替读者总结主题**：爽文的道理由打脸事实承担
+- **禁止全书单线因果无缺口**：允许一个起因来自场外；埋一个不回收的氛围细节
+- **禁止结局三件套**："主角决定 + 内心接受 + 成长"至少拆掉一条
+- **禁止配角全员围绕主角、反派孤家寡人**：反派要有自己的关系网
+- **爽点不得零阻力**：兑现要动用既有资源、得罪某个人或留下后账（回声测试）
+
+表面层（按密度判定，不是绝对禁令）：
+
+- **比喻词按题材限频**：优先执行 `memory/project_style.md` 的预算；未配置时用 `references/anti-ai-writing.md` 通用基线
+- **情绪配比**：行为为主，直陈允许（"他怕了"是人话），身体化每章 1-2 处峰值；**一律外化成生理反应是最强 AI 指纹**
+- **禁止禁语表高频滥用**：冷笑/颤抖/指节泛白/嘴角勾起/空气凝固——单次不算，成簇才算
+- **禁止情绪副词轮换标签**：沉声道/淡淡地说；朴素的"他说"要保留
+- **禁止欧化表达**：他很高/作出决定/被激怒
+- **段长要参差**：避免整章同长度，也避免无必要的超长段
+- **禁止章末总结体**：感悟/升华/哲理/旁白预告
+
+**过度矫正同样要报**：零比喻、零情绪词、全篇短句、句长方差过小属于免检清单的反面，单列为提示不再修。
+
+详见 SKILL.md「Phase 12：润色与评分」的三层路由表与 `references/anti-ai-overview.md`
 
 ## 配置参考
 
@@ -82,7 +98,12 @@
 - 作家技法参考：`references/author-style-guide.md`
 - 卡文救援：`references/continuation-engine.md`
 - 编辑部流水线：`references/editorial-pipeline.md`
-- 去AI味详细：`references/anti-ai-writing.md`
+- 去AI味总入口：`references/anti-ai-overview.md`（三层路由 + 四种操作 + 校准原则 + 免检清单）
+- 去AI味第1层：`references/anti-ai-architecture.md`（叙事架构，Phase 6-8 使用）
+- 去AI味第2层：`references/anti-ai-discourse.md`（话语流，Phase 8-10 使用）
+- 去AI味第3层：`references/anti-ai-writing.md`（禁语/句式/三遍法，Phase 10-12 使用）
+- 去AI味诊断量表：`references/anti-ai-rubric.md`（六组，一次一组，必须引原文）
+- 模型指纹校正：`references/anti-ai-model-fingerprints.md`（已知起草模型时）
 - 质量评分：`references/quality-check.md`
 - 深度审稿：`references/advanced-audit.md`
 - 情节结构：`references/plot-structures.md`（10种经典套路）
@@ -99,7 +120,9 @@
 - 改稿下游同步：`references/downstream-sync-checklist.md`（7类文件更新规则+格式模板）
 - 改稿终审验证：`references/verification-checklist.md`（10项检查标准+Grep策略）
 
-完整清单见 SKILL.md 参考资料表，含 v2.6 新增的 faction-design.md、timeline-and-naming.md、outline-structure.md、outline-eight-lines.md、outline-conflict-design.md、hook-ending.md、hook-opening.md
+完整清单见 `memory/reference_templates.md`（参考库索引，SKILL.md 第 1 节即从这里定位资源），含 v2.6 新增的 faction-design.md、timeline-and-naming.md、outline-structure.md、outline-eight-lines.md、outline-conflict-design.md、hook-ending.md、hook-opening.md，以及 v2.8 新增的 anti-ai-overview.md、anti-ai-architecture.md、anti-ai-discourse.md、anti-ai-rubric.md、anti-ai-model-fingerprints.md
+
+脚本索引见 `memory/reference_tools.md`，含 v2.8 新增的去 AI 味扫描脚本 `scripts/deslop-scan.sh` / `.ps1` 与共用词表 `scripts/deslop-lexicon.txt`。
 
 ## 输出规范
 

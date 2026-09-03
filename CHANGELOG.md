@@ -4,6 +4,59 @@
 
 _暂无。_
 
+## v2.8.0 (2026-09-03)
+
+### 去 AI 味三层体系
+
+**核心改动**：去 AI 味从"禁语表 + 三遍法"扩展为**叙事架构 → 话语流 → 表面文字**三层，诊断从第 1 层往下走，修改也从第 1 层往下走。只洗表面等于给同一副骨架换皮（把表面风格按专业编辑方式洗掉后，纯叙事结构分类器仍有 93.9% macro-F1）。
+
+新增 5 个参考文件：
+
+- `references/anti-ai-overview.md`：总入口——证据基础与边界、三层加载路径、四种操作（写/诊/修/重铸）、校准三原则、编辑操作配比、强度分级、免检清单、规则优先级、网文适配总声明
+- `references/anti-ai-architecture.md`：第 1 层 叙事架构（Phase 6-8 使用）——架构决策表、回声测试、主题显性度、因果缺口、结局模式、情绪模式配比、人物网络
+- `references/anti-ai-discourse.md`：第 2 层 话语流（Phase 8-10 使用）——段落隐含问题序列、首句抽取测试、中段塌陷、位置指纹表、开场三件套、钩子公式化、对话标签
+- `references/anti-ai-rubric.md`：六组诊断量表（一次一组、每条必须引原文、不折算 AI 概率）与报告模板
+- `references/anti-ai-model-fingerprints.md`：已知起草模型时的额外校正
+
+主流程接入：
+
+- Phase 6 大纲同时填架构决策表，选定 3-5 项真正执行 + 恰好 1 张稀有度手牌，写入卷首
+- Phase 8 单章细纲标注情绪模式配比（行为/直陈/身体化/留白）与本章承担的架构手牌，批次内章末钩子类型不得重复
+- Phase 10 写作规则修正：段长参差、句长方差、直陈情绪允许、身体化每章 1-2 处峰值、对话标签以"说"为主
+- Phase 12 按三层路由诊断与修改，两条硬规则（两段式、只做第 3 层无效），不得输出 AI 概率或作者身份判定
+- 续写 CP1 增加反推原作架构选择，写入 `设定/作品DNA.md`，续写沿用原作选择而非通用默认值
+
+规则修正（与语料测量对齐）：
+
+- 情绪四模式替代 "show don't tell" 教条：一律外化成生理反应是最强 AI 指纹，"他怕了"是人话
+- 段长规则从"不超过 4 行"改为"参差"：整章段长全等与整章超长段是同一问题的两个方向
+- 对话标签从"少用说"改为"以说和无标签为主"：轮换文雅动词才是机器的优雅
+- 禁用词表改为密度表：单次命中不算证据，成簇才算；「最毒禁用句式」为例外，出现即修
+- 新增过度矫正提示（零比喻、零情绪词、全篇短句、句长方差过小）
+- `references/anti-ai-detection.md`、`references/banned-words.md` 改为指向三层体系的薄壳索引，保留旧路径兼容
+
+### 第 3 层内部：7-Gate 与量化分级
+
+- `anti-ai-writing.md` 纳入执行门禁 7-Gate（删除优先判断 + Gate A-G）、量化指标六项与轻/中/重分档、AI 写作模式 8-10（解释腔/上帝视角、电报体过度压缩、二修伪自然）、自然文本基准与爆款语料校准（七猫 125 本统计：叙述默认逗号长句）、标点规则与收敛终止、反投机边界
+- 与三层结构对齐：Gate 与三遍法统一声明为第 3 层内部的两种切法；本节分档只决定表面层跑几遍，整体强度分级（要不要动第 1、2 层）仍以 `anti-ai-overview.md` 第 6 节为准，两套同名分级不再混用
+- 情绪轴按四模式统一：Gate C 的外化受"身体化每章 1-2 处峰值"约束，量化指标的"心理词占比"只数包装式情绪句与身体套件堆叠，直陈不计入；"对话标签密度"只数文雅轮换标签，朴素的"他说"不计入
+- 词表同步收录一级/二级禁用词新增项与最毒禁用句式，脚本因此新增两组检查（语境敏感词密度、最毒句式），报告新增「禁用词密度分档」表
+
+### 去 AI 味扫描脚本
+
+- 新增 `scripts/deslop-scan.sh` + `scripts/deslop-scan.pl`（Linux/macOS，需 perl）与 `scripts/deslop-scan.ps1`（Windows），指标、报告与退出码一致：`0` 无超标项 / `1` 有超标项 / `2` 用法错误
+- 新增 `scripts/deslop-lexicon.txt`：两个实现共用的词表与阈值（禁用词分类、禁语频率、语境敏感词密度、最毒禁用句式、比喻、包装式情绪句、身体套件、论文体连词、欧化与翻译腔、章末总结体、对话标签），改一处即同时生效；词表以 CRLF 检出时两个实现都会剥掉残留 `\r`
+- 报告写入工作区 `output/去AI味扫描.md`：超标项、提示项、禁用词密度分档、段长与句长分布、列举与对话标签统计，每条命中附原文证据，并列出脚本不判的第 1/2 层项目
+- 覆盖范围明确限定为第 3 层可机械计数的部分，**不输出 AI 概率**；阈值以 `memory/project_style.md` 的题材预算为准
+- 新增 `evals/fixtures/deslop-clean`（预期退出码 0）与 `evals/fixtures/deslop-sloppy`（预期退出码 1）两个 fixture，Linux 与 Windows CI 各自断言退出码与报告内容，Linux CI 增加 `perl -c` 语法检查
+
+### 一致性与测试
+
+- `AGENTS.md`、`README.md`、`memory/reference_templates.md`、`assets/workspace/memory/reference_templates.md`、章节模板、`quality-check.md`、`quality-checklist.md`、`style-fingerprint-guide.md`、`writing-craft.md`、`interactive-prompts.md`、`workflow-interaction.md` 同步三层结构与新文件索引
+- `memory/reference_tools.md` 与 `assets/workspace/memory/reference_tools.md` 补齐脚本索引：新增 deslop-scan 全套，并补登此前漏记的 `foreshadow-audit` 与 `pave-chain-check`
+- 功能评测新增 4 例（分层路由、拒绝输出 AI 概率、客观计数脚本、Phase 6 架构决策表），共 24 例
+- 修正 `SKILL.md` 中被批量替换破坏的成对引号
+
 ## v2.7.1 (2026-07-22)
 
 ### 文档一致性维护

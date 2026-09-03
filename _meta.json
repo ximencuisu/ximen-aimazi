@@ -1,7 +1,7 @@
 {
   "ownerId": "ximencuisu",
   "slug": "ximen-aimazi",
-  "version": "2.7.1",
+  "version": "2.8.0",
   "publishedAt": 1784736000000,
-  "changelog": "2.7.1: 文档一致性维护 — CLAUDE.md 瘦身为指向 SKILL.md 的薄壳、5 个超大参考文件加行号跳读索引、校验脚本增加 AGENTS.md 版本一致性检查"
+  "changelog": "2.8.0: 去 AI 味升级为三层体系（叙事架构/话语流/表面文字）— 新增总入口、架构层、话语流层、诊断量表、模型指纹 5 个参考文件，Phase 6/8/12 与续写 CP1 接入分层路由，新增跨平台去 AI 味扫描脚本与共用词表"
 }
