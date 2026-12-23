@@ -102,19 +102,11 @@ type: reference
 | `quality-checklist.md` | Phase 9/11 逻辑与一致性审核清单 |
 | `advanced-audit.md` | Phase 11/12 深度审稿：长线结构、角色弧线、伏笔债务、商业风险 |
 
-## Phase 12：润色、评分与去 AI 味
+## Phase 12：润色与评分
 
 | 文件 | 何时加载 |
 |------|----------|
 | `quality-check.md` | Phase 11/12 评分：题材 profile 权重、等级门槛、改进触发条件 |
-| `anti-ai-overview.md` | 去 AI 味总入口：三层路由、四种操作、校准三原则、免检清单 |
-| `anti-ai-architecture.md` | 第 1 层叙事架构，Phase 6/7/8 与续写 CP1 |
-| `anti-ai-discourse.md` | 第 2 层话语流，Phase 8/10 |
-| `anti-ai-writing.md` | 第 3 层表面文字，Phase 10/12；禁语表与三遍法 |
-| `anti-ai-rubric.md` | 六组诊断量表，一次一组，每条必须引原文 |
-| `anti-ai-model-fingerprints.md` | 已知起草模型时的额外校正 |
-| `anti-ai-detection.md` | 兼容入口，旧引用重定向到 `anti-ai-overview.md` |
-| `banned-words.md` | 兼容入口，完整禁语表在 `anti-ai-writing.md` 附录 B |
 
 ## 续写（Continuation_Mode）
 

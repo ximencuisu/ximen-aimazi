@@ -76,35 +76,17 @@ jobs:
           ./scripts/word-count.ps1 --workspace $workspace
           $report = Get-Content (Join-Path $workspace 'output/字数统计.md') -Raw -Encoding UTF8
           if ($report -notmatch '\| Total chars \| 4 \|') { throw 'word count fixture did not produce 4 characters' }
-      - name: Verify deslop scan
+      - name: Test workspace and draft gate behavior
         shell: pwsh
-        run: |
-          $clean = Join-Path $env:RUNNER_TEMP 'deslop-clean'
-          $sloppy = Join-Path $env:RUNNER_TEMP 'deslop-sloppy'
-          Copy-Item evals/fixtures/deslop-clean $clean -Recurse
-          Copy-Item evals/fixtures/deslop-sloppy $sloppy -Recurse
-          ./scripts/deslop-scan.ps1 -Workspace $clean
-          if ($LASTEXITCODE -ne 0) { throw 'clean deslop fixture should exit 0' }
-          $cleanReport = Get-Content (Join-Path $clean 'output/去AI味扫描.md') -Raw -Encoding UTF8
-          if ($cleanReport -notmatch '无超标项') { throw 'clean deslop report should report no findings' }
-          ./scripts/deslop-scan.ps1 -Workspace $sloppy
-          if ($LASTEXITCODE -ne 1) { throw 'sloppy deslop fixture should exit 1' }
-          $sloppyReport = Get-Content (Join-Path $sloppy 'output/去AI味扫描.md') -Raw -Encoding UTF8
-          foreach ($needle in @('章末总结体', '模板化身体套件', '腔调轮换')) {
-            if ($sloppyReport -notmatch $needle) { throw "sloppy deslop report missing finding: $needle" }
-          }
-          ./scripts/deslop-scan.ps1 -Workspace $clean -Chapter 99
-          if ($LASTEXITCODE -ne 2) { throw 'missing chapter should exit 2' }
-          $global:LASTEXITCODE = 0
+        run: python -X utf8 evals/test_workflow.py -v
 
   linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Validate shell syntax
-        run: bash -n scripts/*.sh
-      - name: Validate perl syntax
-        run: perl -c scripts/deslop-scan.pl
+        run: |
+          for file in scripts/*.sh; do bash -n "$file"; done
       - name: Validate skill
         run: bash scripts/validate-skill.sh
       - name: Initialize smoke workspace
@@ -157,27 +139,8 @@ jobs:
           cp -R evals/fixtures/word-count "$workspace"
           bash scripts/word-count.sh --workspace "$workspace"
           grep -q '| 总字数 | 4 |' "$workspace/output/字数统计.md"
-      - name: Verify deslop scan
-        run: |
-          clean="$RUNNER_TEMP/deslop-clean"
-          sloppy="$RUNNER_TEMP/deslop-sloppy"
-          cp -R evals/fixtures/deslop-clean "$clean"
-          cp -R evals/fixtures/deslop-sloppy "$sloppy"
-          bash scripts/deslop-scan.sh --workspace "$clean"
-          test -f "$clean/output/去AI味扫描.md"
-          grep -q '无超标项' "$clean/output/去AI味扫描.md"
-          set +e
-          bash scripts/deslop-scan.sh --workspace "$sloppy"
-          code=$?
-          set -e
-          test "$code" -eq 1
-          grep -q '章末总结体' "$sloppy/output/去AI味扫描.md"
-          grep -q '模板化身体套件' "$sloppy/output/去AI味扫描.md"
-          set +e
-          bash scripts/deslop-scan.sh --workspace "$clean" --chapter 99
-          code=$?
-          set -e
-          test "$code" -eq 2
+      - name: Test workspace and draft gate behavior
+        run: python3 -X utf8 evals/test_workflow.py -v
       - name: Verify release tag when present
         if: startsWith(github.ref, 'refs/tags/v')
         run: |

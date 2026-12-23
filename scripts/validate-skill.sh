@@ -64,7 +64,6 @@ test_frontmatter() {
             case "$key" in
                 name) has_name=1 ;;
                 description) has_desc=1 ;;
-                install_method) ;;  # allowed but not required
                 *) add_error "SKILL.md frontmatter has unsupported key: $key" ;;
             esac
         else
@@ -377,24 +376,21 @@ test_markdown_references() {
 # 参考库可达性（反向断链）：references/ 下的每个文件都必须能被路由到。
 # 正向检查只保证"引用的文件存在"；这里保证"存在的文件被引用"，否则参考文件
 # 会变成运行期永远加载不到的死内容。
-# 路由入口 = SKILL.md（阶段路由）+ memory/reference_templates.md（资源索引）。
+# 每项参考都要登记在资源索引，文件名用反引号包裹。
 # ---------------------------------------------------------------------------
 test_reference_reachability() {
     local ref_dir="$ROOT/references"
     [[ -d "$ref_dir" ]] || return 0
-
-    local router_text=""
-    local router
-    for router in "$ROOT/SKILL.md" "$ROOT/memory/reference_templates.md"; do
-        [[ -f "$router" ]] && router_text+="$(cat "$router")"$'\n'
-    done
-
+    local index="$ROOT/memory/reference_templates.md"
+    if [[ ! -f "$index" ]]; then add_error "Missing reference index."; return 0; fi
+    local router_text
+    router_text=$(cat "$index")
     local f base
     for f in "$ref_dir"/*.md; do
         [[ -f "$f" ]] || continue
         base=$(basename "$f")
-        if [[ "$router_text" != *"$base"* ]]; then
-            add_error "references/$base is unreachable: name it in SKILL.md or memory/reference_templates.md."
+        if [[ "$router_text" != *"\`$base\`"* ]]; then
+            add_error "references/$base is unreachable: register it in memory/reference_templates.md."
         fi
     done
 }
@@ -442,6 +438,7 @@ test_workspace_consistency() {
 
     [[ -f "$ROOT/assets/workspace/AGENTS.md" ]] || add_error "assets/workspace/AGENTS.md is missing."
     [[ -f "$ROOT/assets/workspace/SESSION.md" ]] || add_error "assets/workspace/SESSION.md is missing."
+    [[ -f "$ROOT/assets/workspace/SESSION.continuation.md" ]] || add_error "assets/workspace/SESSION.continuation.md is missing."
     [[ -f "$ROOT/assets/workspace/追踪/读取记录.md" ]] || add_error "assets/workspace/追踪/读取记录.md is missing."
 }
 

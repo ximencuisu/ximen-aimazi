@@ -45,7 +45,7 @@ function Test-Frontmatter {
     }
 
     $required = @('name', 'description')
-    $allowed = @('name', 'description', 'install_method')
+    $allowed = @('name', 'description')
     foreach ($req in $required) {
         if ($keys -notcontains $req) {
             Add-Error "SKILL.md frontmatter missing required key: $req"
@@ -313,22 +313,15 @@ function Test-MarkdownReferences {
 # Reverse dead-link check: every file under references/ must be routable at runtime.
 # Test-MarkdownReferences only proves "referenced files exist"; this proves
 # "existing files are referenced", so no reference file becomes unreachable content.
-# Routers = SKILL.md (phase routing) + memory/reference_templates.md (resource index).
 function Test-ReferenceReachability {
     $refDir = Join-Path $rootPath 'references'
     if (-not (Test-Path -LiteralPath $refDir)) { return }
-
-    $routerText = ''
-    foreach ($router in @('SKILL.md', 'memory/reference_templates.md')) {
-        $routerPath = Join-Path $rootPath $router
-        if (Test-Path -LiteralPath $routerPath) {
-            $routerText += (Get-Text $routerPath) + "`n"
-        }
-    }
-
+    $indexPath = Join-Path $rootPath 'memory/reference_templates.md'
+    if (-not (Test-Path -LiteralPath $indexPath)) { Add-Error 'Missing reference index.'; return }
+    $routerText = Get-Text $indexPath
     foreach ($file in (Get-ChildItem -LiteralPath $refDir -File -Filter '*.md' | Sort-Object Name)) {
-        if (-not $routerText.Contains($file.Name)) {
-            Add-Error "references/$($file.Name) is unreachable: name it in SKILL.md or memory/reference_templates.md."
+        if (-not $routerText.Contains('`' + $file.Name + '`')) {
+            Add-Error "references/$($file.Name) is unreachable: register it in memory/reference_templates.md."
         }
     }
 }
@@ -375,7 +368,7 @@ function Test-WorkspaceConsistency {
         Add-Error "assets/workspace/$daGang/$xiGang.md missing '$marker' marker (Phase 9 freeze checklist)."
     }
 
-    foreach ($requiredTemplate in @('AGENTS.md', 'SESSION.md')) {
+    foreach ($requiredTemplate in @('AGENTS.md', 'SESSION.md', 'SESSION.continuation.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $rootPath "assets\workspace\$requiredTemplate"))) {
             Add-Error "assets/workspace/$requiredTemplate is missing."
         }

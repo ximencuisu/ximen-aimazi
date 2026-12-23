@@ -116,7 +116,7 @@ CP1 产出的每个文件在开头附加 metadata 块：
 ---
 来源: 原作提取
 生成时间: YYYY-MM-DD HH:mm
-所属 Scene_Type: A/B/C/D/F
+所属 Scene_Type: A/B/C/D/E
 所属阶段: CP1
 源文件清单: [文件列表]
 ---
@@ -182,7 +182,7 @@ CP1 产出的每个文件在开头附加 metadata 块：
 | 高频动词前20 | 对全文做动词词频统计，取出现频率最高的20个动作词 | 词表+频率 |
 | 句式偏好 | 陈述/疑问/感叹/倒装各自的占比 | 四类比例 |
 | 动作-对话-情绪比例 | 动作描写行/对话行/情绪描写行各自的占比 | 三类比例 |
-| 原作回避表达倾向 | 全文搜索常见AI味词汇，标记原作完全不使用的表达 | 词表 |
+| 原作回避表达倾向 | 比较原稿与续稿用词，核实反复出现的风格偏差 | 词表 |
 
 ##### 提取流程
 
@@ -298,7 +298,7 @@ CP1 产出的每个文件在开头附加 metadata 块：
 - 进入CP-⑥锁定理由展示，让用户确认锁定建议是否合理（必停点）
 - 用户逐项确认"锁定/可调整/删除"
 - 确认完毕后进入CP-⑦补充遗漏条目，询问用户是否有遗漏
-- 所有"锁定"条目标记为 Frozen_Canon 写入 Frozen 区
+- 仅将已确认的锁定条目写入 Frozen_Canon 区，全部确认后在 `SESSION.md` 置 `Frozen_Canon_Confirmed: true`。重新打开清单时先改为 `false`
 - **Frozen_Canon 中任何条目尚未被用户确认 → 拒绝进入 Phase 7**
 - 续写过程中（Phase 8/10/11）检测到与 Frozen_Canon 冲突 → 中断当前生成，列出冲突条目，用户选择"修改 Frozen_Canon"或"修改细纲/正文"
 - 修改 Frozen_Canon → 追加变更记录（时间、原条目、新条目、变更原因）+ 二次确认
@@ -313,16 +313,16 @@ Frozen_Canon 区非空且所有条目已确认 → 可进入 Phase 7
 ## 6. 续写专用 Phase 7-10 衔接
 
 - CP3 完成后进入CP-⑧衔接点确认，让用户选择续写起始方式（直接接续/时间跳跃/视角切换/自定义）
-- 衔接方式确认后跳过 Phase 1-6，直接进入 Phase 7
+- 衔接方式确认后沿用原作的有效设定、参数、文风和大纲，缺项按对应阶段补齐，再进入 Phase 7
 - Phase 8 生成首章细纲后进入CP-⑨首章方向选择，展示3种开局方式供用户选择
 - Phase 7 自动加载 `设定/作品DNA.md`、`设定/风格指纹.md`、`设定/不可改动清单.md` 作为细纲规划上下文
 - CP2 产出的"未来3-10章节拍"作为细纲基线
 - Phase 8 每章细纲标注"本章涉及的 Frozen_Canon 条目"清单
-- Phase 10 首次生成正文前先写 Sample_Chapter（500-1000字试写），产出 `正文/续写试写_{时间戳}.md`
-- 进入CP-⑩Sample Chapter讨论（必停点），展示试写内容+风格对比，让用户具体讨论哪里需要调整
+- Phase 10 首次生成正文前先写 Sample_Chapter（500-1000字试写），产出 `正文/续写试写_{时间戳}.md`，不计入已完成章数
+- 进入 CP-⑩ 试写讨论（必停点），展示试写和风格对比，用户认可后在 `SESSION.md` 标记 `Sample_Chapter_Approved: true`
 - Phase 10 每章正文生成前进入CP-⑪每章关键情节点确认，展示本章关键点供用户审核（首章必停，后续章节讨论模式停/快速模式跳过）
 - 续写章节编号与原作保持同序连号
-- 续写章节 metadata 标注来源为 `AI续写` + 引用的 Frozen_Canon 条目
+- 在续写产物索引中标注章节来源为 `AI续写` + 引用的 Frozen_Canon 条目
 
 ---
 
@@ -357,20 +357,20 @@ Frozen_Canon 区非空且所有条目已确认 → 可进入 Phase 7
 
 ## 9. 产出物 Metadata 与来源追溯
 
-每个续写流程文件开头附加 metadata 块：
+续写资料文件可在开头附加 metadata 块，正文只放章名和小说内容：
 
 ```yaml
 ---
 来源: 原作提取 / AI生成 / AI续写 / 用户修改
 生成时间: YYYY-MM-DD HH:mm
-所属 Scene_Type: A/B/C/D/F
+所属 Scene_Type: A/B/C/D/E
 所属阶段: CP1/CP2/CP3/Phase7/Phase8/Phase10/Phase11/Phase12
 变更历史:
   - 时间 | 来源 | 摘要
 ---
 ```
 
-续写章节正文额外追加："引用的 Frozen_Canon 条目编号"和"风格对比报告路径"
+在产物索引中为续写章节额外记录"引用的 Frozen_Canon 条目编号"和"风格对比报告路径"
 
 产出 `设定/续写产物索引.md` 列出所有 AI续写/AI生成 来源的文件清单及生成时间
 
@@ -531,7 +531,7 @@ Frozen_Canon 区非空且所有条目已确认 → 可进入 Phase 7
 
 ```yaml
 Continuation_Mode: active/paused/completed
-Scene_Type: A/B/C/D/F
+Scene_Type: A/B/C/D/E
 Current_CP_Stage: CP1/CP2/CP3
 Frozen_Canon_Confirmed: true/false
 Last_Style_Drift_Score: 0.0-1.0

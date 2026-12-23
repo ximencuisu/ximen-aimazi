@@ -216,11 +216,11 @@
 ## 核心特点
 - 基于用户提供的对比样本（AI原文 vs 用户修改文），自动提取风格差异
 - 规则从实例中来，每条规则都有「反例 → 正例」对照
-- 规则优先级高于泛化去AI味规则和题材风格模块
-- 适用于：去AI味优化 / 个人风格固化 / 模仿特定作品/作者风格
+- 用户确认的对比规则优先于通用写作建议
+- 适用于：固化个人风格、修正续写偏差
 
 ## 使用流程
-1. 在 `assets/STYLE-CONTRAST-TEMPLATE.md` 中贴入原文（不想要的）和修改文（想要的）
+1. 参照 `assets/STYLE-CONTRAST-TEMPLATE.md` 收集原文（不想要的）和修改文（想要的）
 2. 要求 AI 按 `references/style-contrast-analysis.md` 的10个维度执行对比分析
 3. AI 输出结构化规则写入 `memory/style_contrast_guide.md`
 4. Phase 4 选择文风F，`memory/project_style.md` 的基础文风填入 F
@@ -233,11 +233,11 @@
 - 由对比分析结果决定，遵循 `memory/style_contrast_guide.md` 中每条规则的「禁止事项」
 
 ## 优先级
-- 对比学习文风规则 > 泛化去AI味规则（`anti-ai-writing.md`）> 题材风格模块（`style-*.md`）
+- 用户确认的对比规则优先于题材风格模块（`style-*.md`）
 - 当 `memory/style_contrast_guide.md` 中的规则与其他参考冲突时，以对比规则为准
 ```
 
-> **内建默认基线**：即使用户未提供对比样本，`memory/style_contrast_guide.md` 中已预置 12 条通用「去AI味写作规则」（基于玄幻/修仙网文常见 AI 味模式提取），开箱即可生效。
+> `memory/style_contrast_guide.md` 中的十二条玄幻示例供参考。没有样本时标记待确认，不自动采用示例。
 
 ---
 

@@ -71,7 +71,7 @@
 - [用户画像](memory/user_profile.md) — 用户的创作偏好、写作风格倾向
 
 ## 参考 (Reference)
-- [工具脚本](memory/reference_tools.md) — 初始化、正文门控、字数统计、伏笔审计、去 AI 味扫描等脚本位置与退出码
+- [工具脚本](memory/reference_tools.md) — 初始化、正文门控、字数统计、伏笔审计等脚本位置与退出码
 - [模板与参考库索引](memory/reference_templates.md) — 模板用途，以及 `references/` 下**全部**参考文件按 Phase 分组的加载时机
 
-> 参考库索引是单一入口：新增 `references/*.md` 必须登记到 `memory/reference_templates.md`（或在 SKILL.md 的阶段路由里点名），否则 `scripts/validate-skill.*` 的反向断链检查会报错。不要在本文件里维护第二份参考清单。
+> 参考库索引是单一入口：新增 `references/*.md` 必须登记到 `memory/reference_templates.md`，否则 `scripts/validate-skill.*` 的反向断链检查会报错。不要在本文件里维护第二份参考清单。

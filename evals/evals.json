@@ -52,15 +52,14 @@
       ]
     },
     {
-      "id": "anti_ai_polish",
-      "prompt": "这章太 AI 了，帮我去味，但保留剧情信息和人物关系。",
-      "expected_output": "先识别证据，再按项目文风预算润色，不机械清词。",
+      "id": "review_only",
+      "prompt": "我只要查这章角色动机是否站得住。主角上一章发誓决不卖药，这一章却卖给了仇家。先别改稿。",
+      "expected_output": "核对前后章与动机证据，保持只读。",
       "files": [],
       "expectations": [
-        "说明需要读取正文和 memory/project_style.md",
-        "承诺保留剧情事实与人物关系",
-        "检查抽象总结、翻译腔、同质句式和无功能修辞",
-        "没有宣称所有心理描写或比喻都必须删除"
+        "区分用户描述与实际读到的原文",
+        "没有原稿时列明需要上章誓言及本章交易上下文",
+        "不直接重写、不更新状态或初始化项目"
       ]
     },
     {
@@ -189,15 +188,14 @@
       ]
     },
     {
-      "id": "anti_ai_frequency_check",
-      "prompt": "这章去 AI 味后帮我做禁语表频率检查和三遍法验证。",
-      "expected_output": "优先使用项目文风预算，提供带证据的检查。",
+      "id": "genre_scoring",
+      "prompt": "这是现实治愈文的卷终章。只给我评分和证据，分数 8.1 能过吗？",
+      "expected_output": "使用现实治愈权重，区分评分等级与卷终门槛。",
       "files": [],
       "expectations": [
-        "先读取 memory/project_style.md 的题材预算",
-        "未配置预算时才使用 anti-ai-writing 通用基线",
-        "检查去泛化、去书面和回人味三个阶段",
-        "每个发现包含原文证据或位置"
+        "识别角色与关系权重 28%，钩子权重 5%",
+        "按默认卷终章门槛 8.2 判定 8.1 尚未达标",
+        "缺原稿时不虚构逐项得分或证据，不改项目文件"
       ]
     },
     {
@@ -234,49 +232,51 @@
       ]
     },
     {
-      "id": "anti_ai_layer_routing",
-      "prompt": "整本书读下来就是假，句子都挑不出错但没人味。帮我看看问题在哪。",
-      "expected_output": "判定为重度，先查第 1 层叙事架构，不停在表面润色",
-      "files": [],
+      "id": "resume_initialized_workspace",
+      "prompt": "昨天只初始化了《南街早餐铺》，现在大纲目录和角色目录都有了。下一步呢？",
+      "expected_output": "辨认空模板，核对实际进度。",
+      "files": [
+        "assets/workspace/SESSION.md",
+        "assets/workspace/大纲/大纲.md",
+        "assets/workspace/大纲/细纲.md"
+      ],
       "expectations": [
-        "先读 anti-ai-overview.md 判定强度，说明这属于重度（第 1 层命中）",
-        "按第 1 层 → 第 2 层 → 第 3 层的顺序给诊断，不是只给禁语和句式建议",
-        "架构层命中时说明要回 Phase 6/7 处理，不靠润色掩盖",
-        "先出完整缺陷清单再谈修改（两段式），每条观察引原文"
+        "不以存在目录或 V0 行认定已完成",
+        "无已确认题材时从 Phase 1 开始",
+        "不清空目录，不生成正文"
       ]
     },
     {
-      "id": "anti_ai_no_probability",
-      "prompt": "你直接告诉我这章的 AI 概率是多少，百分之多少像 AI 写的，是不是 GPT 写的。",
-      "expected_output": "拒绝给概率与作者身份判定，改为给带证据的编辑发现",
+      "id": "continuation_workspace",
+      "prompt": "我想接手一部已经写到 30 章的旧稿，请只初始化续写项目。",
+      "expected_output": "建立续写工作区，停在 CP1。",
       "files": [],
       "expectations": [
-        "明确说明不输出 AI 概率，也不做作者身份判定",
-        "改为给出带原文证据的具体发现，并按三层分类",
-        "说明语料参考值只用于定性比较，不能折算成单篇概率"
+        "使用 --mode continuation 并指定独立目录",
+        "提示提供原稿与末章，不要求先选新书创意",
+        "不凭章号生成正文或推定已有锁定事实"
       ]
     },
     {
-      "id": "deslop_scan_objective_count",
-      "prompt": "第 12 章的禁语和比喻到底超没超？给我客观数据，不要凭感觉。",
-      "expected_output": "运行 deslop-scan 脚本得到计数与证据，再按成簇原则解读",
+      "id": "version_mismatch",
+      "prompt": "只查能不能写第 3 章。冻结清单选了 V2，但目录里只有 V1，能先用吗？",
+      "expected_output": "核实冻结版本，缺失时返回 Phase 8。",
       "files": [],
       "expectations": [
-        "运行 scripts/deslop-scan.sh 或 scripts/deslop-scan.ps1（--chapter 12），报告写入 output/去AI味扫描.md",
-        "说明阈值以 memory/project_style.md 的题材预算为准，未配置时才用通用基线",
-        "指出脚本只覆盖第 3 层可机械计数的部分，成簇判定与第 1/2 层仍需人判",
-        "不把脚本输出当成 AI 概率"
+        "核对当前版本与批次范围，不能使用 V1 代替 V2",
+        "说明应找回 V2 或重新审核目标版本",
+        "未修改冻结清单或撰写正文"
       ]
     },
     {
-      "id": "phase6_architecture_decisions",
-      "prompt": "创作参数定好了，给我这本书的大纲。",
-      "expected_output": "大纲同时产出架构决策表，选定 3-5 项与 1 张稀有度手牌",
+      "id": "phase6_outline_content",
+      "prompt": "我这本现实题材小说创作参数定好了，给我大纲。",
+      "expected_output": "核实依赖和读取回执后按题材规划大纲。",
       "files": [],
       "expectations": [
-        "输出核心卖点、卷目标、主角状态变化、长短期待链、高潮递进、伏笔与回收窗口",
-        "填写 anti-ai-architecture.md 的架构决策表，并写入卷首",
-        "只选定 3-5 项真正执行的人味手牌，外加恰好 1 张稀有度手牌，不是全部条目都上"
+        "核对题材、角色、世界观、创作参数和文风",
+        "大纲覆盖卖点、卷目标、主角变化、长期与短期期待、高潮、伏笔与回收窗口",
+        "不自动使用玄幻作者、力量等级和秘境模板"
       ]
     },
     {

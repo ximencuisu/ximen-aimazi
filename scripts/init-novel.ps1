@@ -182,7 +182,7 @@ $ProjectStatusFile = Join-Path $MemoryDir "project_status.md"
 
 $ExistingNovelName = ""
 if (Test-Path -LiteralPath $NovelNameFile) {
-    $ExistingNovelName = (Get-Content -LiteralPath $NovelNameFile -TotalCount 1).Trim()
+    $ExistingNovelName = (Get-Content -LiteralPath $NovelNameFile -Encoding UTF8 -TotalCount 1).Trim()
 }
 
 if (-not $Clean -and $ExistingNovelName -and $ExistingNovelName -ne $NovelName) {
@@ -192,7 +192,7 @@ if (-not $Clean -and $ExistingNovelName -and $ExistingNovelName -ne $NovelName) 
 
 $ExistingMode = ""
 if (Test-Path -LiteralPath $ModeFile) {
-    $ExistingMode = (Get-Content -LiteralPath $ModeFile -TotalCount 1).Trim()
+    $ExistingMode = (Get-Content -LiteralPath $ModeFile -Encoding UTF8 -TotalCount 1).Trim()
 }
 if (-not $Clean -and $ExistingMode -and $ExistingMode -ne $Mode) {
     Write-Host "[error] Workspace mode is '$ExistingMode'. Re-run with --clean to switch to '$Mode'." -ForegroundColor Red
@@ -243,7 +243,6 @@ $TemplateFiles = @(
     (Join-Path $TrackingDirName ((Join-Chars @(35835, 21462, 35760, 24405)) + ".md")),
     (Join-Path $TrackingDirName $PlotThreadFileName),
     (Join-Path $TrackingDirName $TimelineFileName),
-    (Join-Path $OutlineDirName $OutlineFileName),
     (Join-Path $OutlineDirName $ChapterPlanFileName),
     (Join-Path $OutlineDirName $OutlineIterationFileName),
     (Join-Path $OutlineDirName $OutlineInterventionFileName),
@@ -273,9 +272,16 @@ foreach ($TemplateFile in $TemplateFiles) {
 }
 
 Write-Step "Writing session and prompt entry files"
-Write-TemplateFile -TemplateRelativePath "SESSION.md" -DestinationPath $SessionFile -NovelName $NovelName -Force:$Clean
+$SessionTemplate = 'SESSION.md'
+$PromptTemplate = $PromptFileName
+if ($Mode -eq 'continuation') {
+    $SessionTemplate = 'SESSION.continuation.md'
+    $PromptTemplate = (Join-Chars @(32493, 20889)) + $PromptFileName
+}
+Write-TemplateFile -TemplateRelativePath (Join-Path $OutlineDirName $OutlineFileName) -DestinationPath (Join-Path $OutlineDir $OutlineFileName) -NovelName $NovelName -Force:$Clean
+Write-TemplateFile -TemplateRelativePath $SessionTemplate -DestinationPath $SessionFile -NovelName $NovelName -Force:$Clean
 Write-TemplateFile -TemplateRelativePath "memory\project_status.md" -DestinationPath $ProjectStatusFile -NovelName $NovelName -Force:$Clean
-Write-TemplateFile -TemplateRelativePath (Join-Path $SettingsDirName $PromptFileName) -DestinationPath $PromptFile -NovelName $NovelName -Force:$Clean
+Write-TemplateFile -TemplateRelativePath (Join-Path $SettingsDirName $PromptTemplate) -DestinationPath $PromptFile -NovelName $NovelName -Force:$Clean
 Set-Content -LiteralPath $NovelNameFile -Value $NovelName -Encoding utf8
 Set-Content -LiteralPath $ModeFile -Value $Mode -Encoding utf8
 
@@ -289,12 +295,14 @@ foreach ($GitkeepDir in @($OutputDir, $DraftDir, $BatchOutlineDir, $WorldDir, $C
 Write-Host ""
 Write-Info "Workspace initialized for '$NovelName'."
 Write-Host ""
-Write-Host "Next steps:"
-Write-Host "  1. Refine $PromptFile"
-Write-Host "  2. Ask the AI for 3 concept options"
-Write-Host "  3. Continue with worldbuilding, characters, and project params"
-Write-Host "  4. Then move into outline, chapter plan, review, and drafting"
-Write-Host ""
+if (-not $Clean -and $ExistingNovelName) {
+    Write-Info "Resume from $SessionFile and the chapter index."
+} elseif ($Mode -eq 'continuation') {
+    Write-Info "CP1: locate the manuscript, check the last chapter and extract story facts and style."
+    Write-Info "CP2: choose a route. CP3: confirm the locked facts before drafting."
+} else {
+    Write-Info "Refine $PromptFile and choose one of three concepts before worldbuilding."
+}
 
 if (-not $Clean -and $ExistingNovelName) {
     Write-Warn "Existing project files were kept because --clean was not used."

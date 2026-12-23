@@ -1,6 +1,6 @@
 # ximen-aimazi
 
-中文网文创作 Agent Skill — 从灵感到成稿的结构化创作 + 去 AI 味 + 深度技法 + 续写引擎。
+中文网文创作 Agent Skill，支持开书、长篇连载、接手续写、审稿与改稿。
 
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-blue)](https://agentskills.io)
 [![Version](https://img.shields.io/badge/version-v2.9.0-green)](./CHANGELOG.md)
@@ -13,21 +13,11 @@
 - 一句话方向 → 完整创作方案 → 大纲 → 细纲 → 正文 → 审校 → 评分
 - 记忆系统维护角色、伏笔、地点、资源、情感线的一致性
 - 跨会话恢复，断点续写不丢上下文
-- 内置去 AI 味三层体系（叙事架构 / 话语流 / 表面文字）+ 三遍法 + 7 维质量评分
-- 作家技法参考、续写引擎、编辑部流水线、深度审稿、去AI味专项五种增强模式
-- 关键阶段强制调用参考库：大纲/细纲/正文/润色必须读取文风圣经、爽点库、剧情技法库和作家技法参考，并在输出中标注调用来源
-- **v2.2.0**：续写功能全面增强 — CP1-CP3 准备阶段、风格指纹比对、不可改动清单门控
-- **v2.2.1**：续写交互增强 — 12 个决策点让你全程掌控续写方向，两种交互模式
-- **v2.3.0 新增**：全流程交互决策点 — 主流程 21 个决策点 + 续写流程 12 个决策点，讨论/快速双模式覆盖从灵感到成稿的每一步
-- **v2.3.3**：通用技能包整改 — 独立小说工作区、模板补齐、正文/追踪路径统一、字数统计修复与分发清理
-- **v2.3.4**：分发可靠性维护 — 单中文入口、客户端展示元数据、参考断链兼容入口与本地校验脚本
-- **v2.4.0 新增**：文风对比学习 — 贴入 AI 原文 + 修改文自动提取 12 条写作规则，续写中段可激活，支持 6 种文风（含 F）
-- **v2.5.0 新增**：架构瘦身与审核内嵌 — Phase 9/11 审核清单内嵌、Phase 10 必读参考降级（减少约 2000 行上下文开销）、续写流程拆出、记忆文件合并、输出范例新增
-- **v2.6.0 新增**：系统性审查完善 — 模板一致性（女频四层读取确认块/workspace 模板对齐）、引用清理（outline-arrangement/hook-techniques 拆分、anti-ai 循环引用清理）、覆盖盲区（faction-design/timeline-and-naming 新增、writing-craft/genre-frameworks/market-methodology 补章）、测试覆盖（evals 20 用例+10 触发用例）、脚本工具（validate-skill.sh/foreshadow-audit/pave-chain-check 跨平台）、文档一致性（EMOTIONS 三层统一/LOCATIONS 阈值统一/配置参考索引补全）
-- **v2.7.0 新增**：工作流可靠性升级 — 272 行渐进式入口、会话与伏笔单一真相源、平台/题材动态参数和评分、能力中立工具描述、20 个可判定功能评测 + 20 个触发/近似误触评测、Windows/Linux CI，以及初始化、字数统计、伏笔审计的跨平台兼容修正
-- **v2.7.1**：一致性维护 — `.claude/CLAUDE.md` 瘦身为指向 SKILL.md 的薄壳（消除与主入口的流程分叉，版本号改为单一真相源）、5 个超大参考文件（题材框架/高级技法/人物设计/章尾钩子/大纲结构）新增行号区间跳读索引、校验脚本补 AGENTS.md 版本声明一致性检查
-- **v2.8.0 新增**：去 AI 味升级为三层体系 — 叙事架构（Phase 6-8）/ 话语流（Phase 8-10）/ 表面文字（Phase 10-12）分层诊断与分层修改，新增总入口、架构层、话语流层、六组诊断量表、模型指纹校正 5 个参考文件；Phase 6 填架构决策表、Phase 8 标情绪模式配比与钩子轮换、Phase 12 按层路由、续写 CP1 反推原作架构选择；新增跨平台去 AI 味扫描脚本（`deslop-scan.sh` / `.ps1` + 共用词表）把可机械计数的表面层指标做成带原文证据的报告
-- **v2.9.0 新增**：流程接线 — 正文门控脚本 `draft-gate-check.sh` / `.ps1` 把"不生成占位正文"的 5 项前置变成退出码；`pave-chain-check` / `foreshadow-audit` / `word-count` / `deslop-scan` 全部接进对应 Phase；参考库索引扩为覆盖全部 59 个文件并修复 3 个从任何路由都到不了的死文件；SKILL.md 补「循环与卷末」路由（下一章 / 下一批次 / 卷末检查五步）、同人进度分支和 `.learnings/ERRORS.md` 回路；校验脚本新增反向断链检查
+- 按题材选择七维评分权重，每项附原文证据与修改方向
+- 可选作家技法参考、文风对比学习、编辑部流水线和深度审稿
+- 正文前检查冻结批次、细纲版本与用户裁决，调用记录单独保存
+
+版本记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## 适合什么场景
 
@@ -53,7 +43,7 @@
 | 7 | 细纲规划 — 批次划分、冻结条件、人工介入点 |
 | 8 | 生成细纲 — 当前批次的可执行章节计划 |
 | 9 | 逻辑审核与人工介入 — 审核当前批次，给出方案选项 |
-| 10 | 正文章节 — 按已冻结细纲写正文 + 去 AI 味规范 |
+| 10 | 正文章节 — 按冻结版本和项目文风写章 |
 | 11 | 一致性审核 — 剧情 / 角色 / 设定层面检查 |
 | 12 | 润色与评分 — 语言质量层面 + 7 维 10 分制评分 |
 
@@ -72,21 +62,9 @@ Phase 10–12 按章循环：本章评分完回 Phase 10 写下一章，本批�
 | C 古风仙侠风 | 文字有古韵、意境深远、战斗写意 | 仙侠、古言、玄侠 |
 | D 悬疑惊悚风 | 氛围压抑、悬念迭起、反转出人意料 | 悬疑、惊悚、末世 |
 | E 轻松日常风 | 轻松幽默、日常有趣、角色互动有爱 | 种田、御兽、日常 |
-| F 对比学习 | 贴入 AI 原文 + 修改文，自动提取 12 条写作规则 | 所有题材去 AI 味 / 风格固化 |
+| F 对比学习 | 贴入 AI 原文 + 修改文，提取可复查的写作规则 | 个人风格固化 |
 
-> **文风F（v2.4 新增）**：不说你喜欢什么风格，直接给样本。贴入一段不想要的 AI 原文 + 一段你修改过的正文，AI 自动按 10 个维度提取差异，产出 12 条强制执行规则（开篇冲突切入、金手指平淡化、动作替心理等）。续写模式中段也可激活，无需回到 Phase 4。
-
-### 去 AI 味
-
-三层结构，**诊断从第 1 层往下走，修改也从第 1 层往下走**：叙事架构（Phase 6-8）→ 话语流（Phase 8-10）→ 表面文字（Phase 10-12）。只洗禁语表等于给同一副骨架换皮。
-
-- 第 1 层 叙事架构：主题是否被旁白讲白、因果是否单线无缺口、结局三件套、情绪模式配比、人物网络形状
-- 第 2 层 话语流：段首是否等于本章摘要、中段塌陷、位置指纹、章末钩子是否同一公式、对话标签轮换
-- 第 3 层 表面文字：禁语密度按题材预算限频（非绝对禁止）、句式模板、欧化、修辞预算、三遍法（去泛化 → 去书面化 → 回人味）
-- 免检清单防过度矫正：零比喻、全篇短句、句长方差过小同样报为提示，不再修
-- 不输出 AI 概率，也不做作者身份判定，只给带原文证据的编辑发现
-
-细节见下面的「去 AI 味三层体系」小节与 `references/anti-ai-overview.md`。
+> 文风 F 依据原文与修改文，按 10 个维度归纳有样本支持的规则。可在续写中途激活。项目模板中的玄幻样例仅供参考。
 
 ### 质量评分（7 维 10 分制）
 
@@ -233,10 +211,9 @@ Phase 10–12 按章循环：本章评分完回 Phase 10 写下一章，本批�
 |------|---------|------|
 | 作家风格参考 | "像某位作家" | 查阅 `references/author-style-guide.md`，提炼可迁移技法 |
 | 续写模式 | "卡文""续写""接着写""旧坑""跨作者""风格漂移" | 激活 CP1→CP2→CP3→Phase 7-12 |
-| 文风对比学习 | "用F文风" / 贴入 AI 原文+修改文 | 10 维对比分析 → 12 条规则写入 `memory/style_contrast_guide.md`，主流程和续写全程可激活 |
+| 文风对比学习 | "用F文风" / 贴入 AI 原文+修改文 | 10 维对比分析 → 已确认规则写入 `memory/style_contrast_guide.md`，主流程和续写全程可激活 |
 | AI 编辑部流水线 | "像工作室一样立项" | 查阅 `references/editorial-pipeline.md`，按岗位推进 |
 | 深度审稿 | 关键高潮章 / 质量下滑 | 查阅 `references/advanced-audit.md`，排长篇隐患 |
-| 去 AI 味专项 | "太AI了""去味""deslop" | 先按 `references/anti-ai-overview.md` 判定强度与操作类型（写/诊/修/重铸），再按三层顺序执行；未授权改稿时只出诊断报告 |
 
 ## 快速开始
 
@@ -252,23 +229,25 @@ git clone https://github.com/ximencuisu/ximen-aimazi.git
 
 ```bash
 # macOS / Linux
-./scripts/init-novel.sh 我的小说名 --clean
+bash scripts/init-novel.sh 我的小说名
 
 # Windows
-.\scripts\init-novel.bat 我的小说名 --clean
+.\scripts\init-novel.bat 我的小说名
 ```
 
 默认会在 `ximen-aimazi/` 的同级目录创建独立小说工作区 `../我的小说名/`，不会直接把用户项目写进 skill 安装目录。也可以显式指定：
 
 ```bash
-./scripts/init-novel.sh 我的小说名 --workspace ../novels/我的小说名 --clean
-.\scripts\init-novel.bat 我的小说名 --workspace ..\novels\我的小说名 --clean
+bash scripts/init-novel.sh 我的小说名 --workspace ../novels/我的小说名
+.\scripts\init-novel.bat 我的小说名 --workspace ..\novels\我的小说名
 ```
 
-默认 `--mode new` 只创建新书所需文件；接手已有作品时使用 `--mode continuation`，额外创建作品 DNA、风格指纹、不可改动清单和续写诊断模板：
+重复运行会保留已有文件并补齐缺项。`--clean` 会覆盖项目记录，切回新书模式时还会移除续写资料，仅在明确需要重置时使用。
+
+默认 `--mode new` 只创建新书所需文件；接手已有作品时使用 `--mode continuation`，会话从 CP1 开始，`设定/提示词.md` 用于记录原稿位置、接续点和本次目标。另附作品 DNA、风格指纹、不可改动清单和续写诊断模板：
 
 ```bash
-./scripts/init-novel.sh 我的旧书 --mode continuation --workspace ../novels/我的旧书
+bash scripts/init-novel.sh 我的旧书 --mode continuation --workspace ../novels/我的旧书
 .\scripts\init-novel.bat 我的旧书 --mode continuation --workspace ..\novels\我的旧书
 ```
 
@@ -278,42 +257,27 @@ git clone https://github.com/ximencuisu/ximen-aimazi.git
 
 ```bash
 # macOS / Linux
-./scripts/word-count.sh 我的小说名
+bash scripts/word-count.sh --workspace ../novels/我的小说名
 
 # Windows
-.\scripts\word-count.bat 我的小说名
+.\scripts\word-count.bat --workspace ..\novels\我的小说名
 ```
 
 统计结果会写入工作区的 `output/字数统计.md`，兼容旧版 `output/第*.md` 路径。
-
-### 去 AI 味扫描（表面层客观计数）
-
-```bash
-# macOS / Linux（需要 perl）
-./scripts/deslop-scan.sh --workspace ../novels/我的小说名            # 默认扫最新一章
-./scripts/deslop-scan.sh --workspace ../novels/我的小说名 --chapter 12
-
-# Windows
-.\scripts\deslop-scan.ps1 -Workspace ..\novels\我的小说名 -Chapter 12
-```
-
-报告写入工作区的 `output/去AI味扫描.md`：禁语密度、比喻频率、包装式情绪句、身体套件、对话标签、段长与句长分布，每条命中附原文证据。退出码 `0` 无超标项、`1` 有超标项、`2` 用法错误。
-
-词表与阈值集中在 `scripts/deslop-lexicon.txt`（bash 与 PowerShell 两个实现共用，改一处即同时生效）。脚本只覆盖第 3 层里能机械计数的部分，**不输出 AI 概率**；成簇判定、免检清单和第 1/2 层（叙事架构、话语流）仍由人按 `references/anti-ai-*.md` 判断。
 
 ### 正文门控核对（写章前）
 
 ```bash
 # macOS / Linux
-./scripts/draft-gate-check.sh --workspace ../novels/我的小说名 --chapter 12
+bash scripts/draft-gate-check.sh --workspace ../novels/我的小说名 --chapter 12
 
 # Windows
 .\scripts\draft-gate-check.ps1 -Workspace ..\novels\我的小说名 -Chapter 12
 ```
 
-逐项核对写正文的 5 项前置：大纲存在、该章所在批次在 `大纲/细纲冻结清单.md` 中已冻结、Phase 9 的「无硬逻辑矛盾」已勾选通过、`大纲/批次细纲/` 里有写到该章的细纲、续写项目的 Frozen_Canon 非空。退出码 `0` 可写正文、`1` 有门控未通过（同时打印应返回的 Phase）、`2` 用法错误。
+检查大纲是否仍为空模板、目标章是否唯一命中已冻结且允许写作的批次、硬逻辑是否通过、人工介入记录是否仍待确认、对应版本是否包含独立章节条目、续写是否已有锁定事实。退出码 `0` 表示文件检查通过，`1` 表示前置未通过，`2` 表示参数或路径有误。用户的实际裁决与锁定确认仍要单独核实。
 
-脚本只判定文件状态，不替代 Phase 9 的人工裁决——它能证明"批次已被冻结"，不能证明"冻结这个决定是对的"。
+例如，清单写「第001-005章、已冻结、V2、是」，核对第 3 章时脚本会检查 `大纲/批次细纲/第001-005章_v2.md` 中的 `## 第003章 章名` 和对应内容。旧版文件或其他章节里的交叉引用不能替代该条目。旧项目先核对实际版本和用户决定，再补齐缺失字段。
 
 ### 仓库自检（改 skill 时用）
 
@@ -325,9 +289,9 @@ bash scripts/validate-skill.sh
 .\scripts\validate-skill.ps1
 ```
 
-校验 frontmatter、五处版本号钉子（`_meta.json` / `plugin.json` / README badge / CHANGELOG / AGENTS.md）、SKILL.md 行数上限、evals 结构、Markdown 断链，以及**参考库反向断链**——`references/` 下每个文件都必须能从 SKILL.md 或 `memory/reference_templates.md` 找到，否则报错，防止参考文件变成运行期加载不到的死内容。
+校验 frontmatter、五处版本声明（`_meta.json` / `plugin.json` / README badge / CHANGELOG / AGENTS.md）、SKILL.md 行数上限、evals 结构、Markdown 断链，以及**参考库反向断链**——`references/` 下每个文件都必须在 `memory/reference_templates.md` 登记，否则报错，防止参考文件变成运行期加载不到的死内容。
 
-GitHub Actions 在 Windows + Linux 双平台跑同一套检查：脚本语法、工作区初始化冒烟与幂等、字数统计去重、伏笔审计四个 fixture、去 AI 味扫描三个 fixture、正文门控五个用例，全部断言退出码。
+GitHub Actions 在 Windows 和 Linux 检查脚本语法、初始化与重复运行、字数统计、伏笔审计以及正文门控。用 `python evals/test_workflow.py` 可在临时目录运行工作流回归测试。默认 Windows 使用 PowerShell，其他平台使用 Bash，可用环境变量 `SKILL_SHELL` 指定解释器。
 
 ### 开始对话
 
@@ -352,20 +316,20 @@ GitHub Actions 在 Windows + Linux 双平台跑同一套检查：脚本语法、
 
 ## 参考文件体系
 
-参考资料按当前阶段渐进加载。Phase 6 大纲、Phase 8 细纲、Phase 10 正文、Phase 12 润色必须读取项目约束、真相档案、当前上下文和相关执行卡；超过 300 行的参考先定位目录或标题，只读与当前决策相关的小节。其中题材框架、高级剧情技法、人物设计、章尾钩子、大纲结构等超大文件在头部内置「跳读索引」（小节 + 行号区间），按 Read 的 offset/limit 精准跳读对应小节，不必整篇载入。快速模式不跳过实际读取，只把对话中的确认压缩为一行回执，完整证据写入 `追踪/读取记录.md`。
+参考资料按当前阶段渐进加载。Phase 6 大纲、Phase 7 细纲规划、Phase 8 细纲、Phase 10 正文必须读取项目约束、真相档案、当前上下文和相关执行卡；超过 300 行的参考先定位目录或标题，只读与当前决策相关的小节。其中题材框架、高级剧情技法、人物设计、章尾钩子、大纲结构等超大文件在头部内置「跳读索引」（小节 + 行号区间），按 Read 的 offset/limit 精准跳读对应小节，不必整篇载入。快速模式不跳过实际读取，只把对话中的确认压缩为一行回执，完整证据写入 `追踪/读取记录.md`。
 
-`references/` 全部 59 个文件的用途与加载时机登记在 `memory/reference_templates.md`（按 Phase 分组）。下面的分类表是常用摘录，完整索引以那份文件为准；新增参考文件必须同时登记，否则校验脚本的反向断链检查会报错。
+`references/` 全部文件的用途与加载时机登记在 `memory/reference_templates.md`（按 Phase 分组）。下面的分类表是常用摘录，完整索引以那份文件为准；新增参考文件必须同时登记，否则校验脚本的反向断链检查会报错。
 
 ### 强制调用链路
 
 | 阶段 | 必须证明已调用 |
 |------|----------------|
-| Phase 4 参数/文风 | `STYLE-TEMPLATE.md` + `author-style-guide.md`，写入 `memory/project_style.md`；若选文风F，额外加载 `STYLE-CONTRAST-TEMPLATE.md` + `style-contrast-analysis.md`，写入 `memory/style_contrast_guide.md` |
+| Phase 4 参数/文风 | `STYLE-TEMPLATE.md`，指定作家时加读 `author-style-guide.md`，写入 `memory/project_style.md`；若选文风F，额外加载 `STYLE-CONTRAST-TEMPLATE.md` + `style-contrast-analysis.md`，写入 `memory/style_contrast_guide.md` |
 | Phase 6 大纲 | 文风圣经、核心爽点循环、期待感链路、高潮递进、大神技法映射 |
 | Phase 8 细纲 | 每章爽点类型、情绪曲线、剧情功能、章首承接、章末钩子、调用技法来源 |
 | Phase 9 审核 | 技法调用完整性，检查是否使用爽点库、钩子库、剧情技法库和文风圣经 |
 | Phase 10 正文 | 生成前验证文风、真相档案、冻结细纲、上下文和场景参考；调用信息不混入正文 |
-| Phase 12 润色 | 读取文风圣经和去 AI 味清单，标注文风/节奏/对话/钩子的回拉规则 |
+| Phase 12 润色 | 读取文风圣经和 `quality-check.md`，标注文风/节奏/对话/钩子的回拉规则 |
 
 ### 交互决策模块（v2.3 新增）
 
@@ -388,7 +352,7 @@ GitHub Actions 在 Windows + Linux 双平台跑同一套检查：脚本语法、
 |------|------|---------|
 | `STYLE-CONTRAST-TEMPLATE.md` | 用户自助贴入样本的对比学习模板 | 文风F激活时 |
 | `style-contrast-analysis.md` | 10 维对比分析指南 | 文风F激活时 |
-| `style_contrast_guide.md` | 12 条强制执行写作规则（含预置基线） | Phase 10/12 文风F激活时 |
+| `style_contrast_guide.md` | 已确认规则及未激活的写法示例 | Phase 10/12 文风F激活时 |
 
 ### 题材风格模块
 
@@ -425,20 +389,6 @@ GitHub Actions 在 Windows + Linux 双平台跑同一套检查：脚本语法、
 |------|------|
 | `female-genre-guide.md` | 女频题材框架、核心情绪、爽点设计、角色设计、开头模板、钩子设计 |
 
-### 去 AI 味三层体系
-
-| 文件 | 内容 |
-|------|------|
-| `anti-ai-overview.md` | 总入口：三层路由、四种操作、校准三原则、免检清单、强度分级、规则优先级 |
-| `anti-ai-architecture.md` | 第 1 层 叙事架构（Phase 6-8 使用）：架构决策表、回声测试、情绪模式配比、人物网络 |
-| `anti-ai-discourse.md` | 第 2 层 话语流（Phase 8-10 使用）：段落隐含问题、首句抽取测试、中段塌陷、位置指纹、钩子轮换 |
-| `anti-ai-writing.md` | 第 3 层 表面文字（Phase 10-12 使用）：禁语密度、句式、去欧化、三遍法、禁用词表 |
-| `anti-ai-rubric.md` | 诊断量表：六组，一次一组，每条必须引原文，不折算 AI 概率 |
-| `anti-ai-model-fingerprints.md` | 已知起草模型时的额外校正 |
-| `banned-words.md` / `anti-ai-detection.md` | 指向上面文件的薄壳索引，保留旧路径兼容 |
-
-配套脚本：`scripts/deslop-scan.sh` / `deslop-scan.ps1` 负责第 3 层可机械计数的部分，词表见 `scripts/deslop-lexicon.txt`。
-
 ### 其他核心参考
 
 | 文件 | 内容 |
@@ -452,7 +402,7 @@ GitHub Actions 在 Windows + Linux 双平台跑同一套检查：脚本语法、
 | `prompt-guide.md` | 提示词编写指南 |
 | `style-contrast-analysis.md` | 文风对比学习 10 维分析指南（v2.4） |
 | `STYLE-CONTRAST-TEMPLATE.md` | 文风对比学习用户模板（v2.4） |
-| `style_contrast_guide.md` | 12 条去 AI 味写作规则集（v2.4） |
+| `style_contrast_guide.md` | 文风 F 对比规则与样例 |
 
 ## 目录结构
 
@@ -476,7 +426,7 @@ ximen-aimazi/
 │   ├── PROMPT-TEMPLATE.md      # 提示词空白模板
 │   ├── LEARNINGS-TEMPLATE.md   # 真相档案模板
 │   └── workspace/              # init-novel 使用的项目级模板
-├── references/                 # 按需加载的参考资料（59 个文件）
+├── references/                 # 按需加载的参考资料
 │   ├── style-*.md              # 题材风格模块（11 个）
 │   ├── writing-*.md            # 写作技法模块（2 个）
 │   ├── continuation-overview.md # 续写流程概览（v2.5 拆出）
@@ -489,12 +439,11 @@ ximen-aimazi/
 │   ├── creative-*.md           # 创作策略模块
 │   ├── female-*.md             # 女频专项模块（1 个）
 │   ├── platform-guide.md       # 平台适配指南
-│   ├── anti-ai-*.md / banned-words.md # 去AI味三层体系（8 个：总入口/架构/话语流/表面/量表/模型指纹/两个薄壳索引）
 │   └── ...                     # 更多参考资料
 ├── memory/                     # skill 仓库默认/示例记忆（含参考库全量索引 reference_templates.md）
 ├── .learnings/                 # skill 仓库默认/示例事实档案
 ├── evals/                      # 功能评测（26 条）、触发评测（20 条）与脚本 fixtures
-└── scripts/                    # 初始化、正文门控、字数统计、伏笔审计、铺垫链检查、去AI味扫描、仓库校验
+└── scripts/                    # 初始化、正文门控、字数统计、伏笔审计、铺垫链检查、仓库校验
 ```
 
 `init-novel` 创建的小说工作区结构：

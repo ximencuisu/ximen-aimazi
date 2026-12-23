@@ -178,9 +178,17 @@ MODE_FILE="$WORKSPACE_DIR/.novel-mode"
 PROMPT_FILE="$SETTINGS_DIR/提示词.md"
 PROJECT_STATUS_FILE="$MEMORY_DIR/project_status.md"
 
+# Read the first line from either Bash or Windows PowerShell (UTF-8 BOM, CRLF).
+read_marker() {
+    local value=""
+    IFS= read -r value < "$1" || true
+    value=${value#$'\xef\xbb\xbf'}
+    printf '%s' "${value%$'\r'}"
+}
+
 EXISTING_NOVEL_NAME=""
 if [ -f "$NOVEL_NAME_FILE" ]; then
-    EXISTING_NOVEL_NAME="$(head -n 1 "$NOVEL_NAME_FILE")"
+    EXISTING_NOVEL_NAME="$(read_marker "$NOVEL_NAME_FILE")"
 fi
 
 if [ "$CLEAN" != true ] && [ -n "$EXISTING_NOVEL_NAME" ] && [ "$EXISTING_NOVEL_NAME" != "$NOVEL_NAME" ]; then
@@ -190,7 +198,7 @@ fi
 
 EXISTING_MODE=""
 if [ -f "$MODE_FILE" ]; then
-    EXISTING_MODE="$(head -n 1 "$MODE_FILE")"
+    EXISTING_MODE="$(read_marker "$MODE_FILE")"
 fi
 if [ "$CLEAN" != true ] && [ -n "$EXISTING_MODE" ] && [ "$EXISTING_MODE" != "$MODE" ]; then
     log_error "当前工作区模式为 $EXISTING_MODE。切换为 $MODE 需要追加 --clean。"
@@ -233,7 +241,6 @@ copy_template "追踪/CHAPTERS.md"
 copy_template "追踪/读取记录.md"
 copy_template "追踪/伏笔.md"
 copy_template "追踪/时间线.md"
-copy_template "大纲/大纲.md"
 copy_template "大纲/细纲.md"
 copy_template "大纲/细纲迭代记录.md"
 copy_template "大纲/细纲干预决策.md"
@@ -250,9 +257,16 @@ if [ "$CLEAN" = true ] && [ "$MODE" = "new" ]; then
 fi
 
 log_step "写入会话与提示词入口"
-write_template_file "SESSION.md" "$SESSION_FILE"
+session_template="SESSION.md"
+prompt_template="设定/提示词.md"
+if [ "$MODE" = "continuation" ]; then
+    session_template="SESSION.continuation.md"
+    prompt_template="设定/续写提示词.md"
+fi
+write_template_file "大纲/大纲.md" "$OUTLINE_DIR/大纲.md"
+write_template_file "$session_template" "$SESSION_FILE"
 write_template_file "memory/project_status.md" "$PROJECT_STATUS_FILE"
-write_template_file "设定/提示词.md" "$PROMPT_FILE"
+write_template_file "$prompt_template" "$PROMPT_FILE"
 printf '%s\n' "$NOVEL_NAME" > "$NOVEL_NAME_FILE"
 printf '%s\n' "$MODE" > "$MODE_FILE"
 
@@ -265,12 +279,14 @@ done
 echo ""
 log_info "《${NOVEL_NAME}》工作区初始化完成"
 echo ""
-echo "后续步骤:"
-echo "  1. 完善 $PROMPT_FILE"
-echo "  2. 让 AI 先生成 3 套创意方案"
-echo "  3. 确认方案后进入世界观、角色和创作参数配置"
-echo "  4. 再推进大纲、细纲、审核和正文"
-echo ""
+if [ "$CLEAN" != true ] && [ -n "$EXISTING_NOVEL_NAME" ]; then
+    log_info "读取 $SESSION_FILE 和章节索引恢复进度。"
+elif [ "$MODE" = "continuation" ]; then
+    log_info "CP1 定位原稿与末章，提取作品设定和风格指纹。"
+    log_info "CP2 选定续写路线，CP3 逐项确认不可改动清单，再规划批次。"
+else
+    log_info "完善 $PROMPT_FILE，从 3 套创意中选定方向后进入世界观与角色设计。"
+fi
 
 if [ "$CLEAN" != true ] && [ -n "$EXISTING_NOVEL_NAME" ]; then
     log_warn "未使用 --clean，因此保留了当前项目已有内容，只补齐了缺失的脚手架文件。"

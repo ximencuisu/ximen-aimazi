@@ -8,7 +8,7 @@
 #   4 当前章细纲存在            -> 大纲/批次细纲/ 中覆盖该章且写到该章的文件
 #   5 续写项目 Frozen_Canon 非空 -> 设定/不可改动清单.md
 #
-# 脚本只做机械判定，不替代 Phase 9 的人工裁决；成簇判断、方案取舍仍由人决定。
+# 脚本只做机械判定，不替代 Phase 9 的人工裁决。
 #
 # 用法：
 #   scripts/draft-gate-check.sh --chapter <int> [--workspace <path>]
@@ -42,7 +42,8 @@ while [[ $# -gt 0 ]]; do
             shift
             [[ $# -eq 0 ]] && { echo "[错误] --chapter 需要一个整数" >&2; usage; exit 2; }
             CHAPTER="$1"
-            if [[ ! "$CHAPTER" =~ ^[1-9][0-9]*$ ]]; then
+            CHAPTER="${CHAPTER#"${CHAPTER%%[!0]*}"}"
+            if [[ ! "$CHAPTER" =~ ^[1-9][0-9]*$ || "${#CHAPTER}" -gt 10 || "$CHAPTER" -gt 2147483647 ]]; then
                 echo "[错误] --chapter 必须是正整数" >&2
                 exit 2
             fi
@@ -52,6 +53,7 @@ while [[ $# -gt 0 ]]; do
             usage
             exit 0
             ;;
+        -*) echo "[错误] 未知参数: $1" >&2; exit 2 ;;
         *)
             WORKSPACE="$1"
             shift
@@ -86,6 +88,7 @@ report() {
     local status="$1" name="$2" detail="$3" phase="${4:-}"
     case "$status" in
         pass) printf '  [通过]   %s — %s\n' "$name" "$detail" ;;
+        pending) printf '  [待复核] %s — %s\n' "$name" "$detail" ;;
         skip) printf '  [不适用] %s — %s\n' "$name" "$detail" ;;
         fail)
             printf '  [未通过] %s — %s（返回 %s）\n' "$name" "$detail" "$phase"
@@ -107,10 +110,10 @@ echo ""
 # ---------------------------------------------------------------------------
 if [[ -f "$OUTLINE_FILE" ]]; then
     outline_lines=$(grep -cvE '^[[:space:]]*$' "$OUTLINE_FILE" || true)
-    if [[ "${outline_lines:-0}" -gt 1 ]]; then
+    if [[ "$outline_lines" -gt 1 ]] && grep -qE '^[[:space:]]*[^[:space:]#>]' "$OUTLINE_FILE" && ! grep -qF "第001-000章" "$OUTLINE_FILE"; then
         report pass "1 大纲存在" "大纲/大纲.md（${outline_lines} 行非空内容）"
     else
-        report fail "1 大纲存在" "大纲/大纲.md 为空文件" "Phase 6"
+        report fail "1 大纲存在" "大纲/大纲.md 为空或仍是初始化模板" "Phase 6"
     fi
 else
     report fail "1 大纲存在" "缺少 大纲/大纲.md" "Phase 6"
@@ -125,56 +128,51 @@ parse_freeze_list() {
         /^[[:space:]]*\|[[:space:]\-:|]+\|[[:space:]]*$/ { next }
         !/^[[:space:]]*\|/ { next }
         {
-            # 表头行：定位「章节范围/批次」「状态」「可否写正文」三列
-            if ($0 ~ /状态/ && $0 !~ /[0-9]/) {
-                rangecol = 0; statuscol = 0; allowcol = 0
-                for (i = 2; i < NF; i++) {
+            if ($0 ~ /\|[ \t]*状态[ \t]*\|/) {
+                rc = sc = ac = vc = bc = 0
+                for (i = 2; i <= NF; i++) {
                     c = trim($i)
-                    if (rangecol == 0 && c ~ /章节范围|范围|批次/) rangecol = i
-                    if (statuscol == 0 && c ~ /状态/) statuscol = i
-                    if (allowcol == 0 && c ~ /可否写正文/) allowcol = i
+                    if (c == "章节范围" || c == "范围") rc = i
+                    if (c == "批次") bc = i
+                    if (c == "状态") sc = i
+                    if (c == "可否写正文") ac = i
+                    if (c == "当前版本") vc = i
                 }
+                if (!rc) rc = bc
                 next
             }
-            cell = ""
-            if (rangecol > 0 && rangecol < NF) cell = trim($rangecol)
-            if (cell !~ /[0-9]/) {
-                cell = ""
-                for (i = 2; i < NF; i++) { c = trim($i); if (c ~ /[0-9]/) { cell = c; break } }
-            }
-            if (cell !~ /[0-9]/) next
-            n = 0; tmp = cell
-            while (match(tmp, /[0-9]+/)) {
-                n++
-                num[n] = substr(tmp, RSTART, RLENGTH) + 0
-                tmp = substr(tmp, RSTART + RLENGTH)
-            }
-            lo = num[1]; hi = (n >= 2 ? num[2] : num[1])
-            if (lo > hi) { t = lo; lo = hi; hi = t }
-            if (ch + 0 < lo || ch + 0 > hi) next
-            covered = 1
-            st = (statuscol > 0 && statuscol < NF) ? trim($statuscol) : $0
-            allow = (allowcol > 0 && allowcol < NF) ? trim($allowcol) : ""
-            if (st ~ /已冻结/) {
-                if (allow ~ /否/) { printf "BLOCKED\t%s\n", cell; found = 1; exit }
-                printf "FROZEN\t%s\n", cell; found = 1; exit
-            }
-            lastcell = cell; laststatus = st
+            if (!rc || !sc) next
+            raw = trim($rc)
+            range = raw
+            gsub(/[ \t]/, "", range)
+            sub(/^第/, "", range); sub(/章$/, "", range)
+            gsub(/–|—|~|至/, "-", range)
+            if (range !~ /^[0-9]+(-[0-9]+)?$/) next
+            n = split(range, nums, "-")
+            if (ch + 0 < nums[1] + 0 || ch + 0 > nums[n] + 0) next
+            if (++hits > 1) { result = "CONFLICT"; exit }
+            cell = raw; st = trim($sc); version = vc ? trim($vc) : ""
+            lo = nums[1] + 0; hi = nums[n] + 0
+            if (st != "已冻结") result = "NOTFROZEN"
+            else if (!ac || trim($ac) != "是") result = "BLOCKED"
+            else if (version !~ /^[vV][0-9]+$/) result = "NOVERSION"
+            else result = "FROZEN"
         }
         END {
-            if (found) exit 0
-            if (covered) printf "NOTFROZEN\t%s\t%s\n", lastcell, laststatus
-            else printf "NOROW\t-\n"
+            if (!hits) print "NOROW"
+            else printf "%s\t%s\t%s\t%d\t%d\t%s\n", result, cell, st, lo, hi, substr(version, 2)
         }
     ' "$1"
 }
 
+fz_code="NOROW"
 if [[ -f "$FREEZE_FILE" ]]; then
-    fz_code=""; fz_cell=""; fz_status=""
-    IFS=$'\t' read -r fz_code fz_cell fz_status < <(parse_freeze_list "$FREEZE_FILE") || true
-    case "${fz_code:-NOROW}" in
-        FROZEN)    report pass "2 批次已冻结" "冻结清单命中 ${fz_cell}（已冻结）" ;;
-        BLOCKED)   report fail "2 批次已冻结" "${fz_cell} 状态为已冻结但「可否写正文」为否" "Phase 9" ;;
+    IFS=$'\t' read -r fz_code fz_cell fz_status fz_lo fz_hi fz_version < <(parse_freeze_list "$FREEZE_FILE")
+    case "$fz_code" in
+        FROZEN)    report pass "2 批次已冻结" "冻结清单命中 ${fz_cell}（已冻结 V${fz_version}）" ;;
+        BLOCKED)   report fail "2 批次已冻结" "${fz_cell} 状态为已冻结但「可否写正文」未明确为是" "Phase 9" ;;
+        CONFLICT)  report fail "2 批次已冻结" "多条冻结记录覆盖本章，请核对范围和版本" "Phase 9" ;;
+        NOVERSION) report fail "2 批次已冻结" "当前版本缺失或格式无效，应为 V 加数字" "Phase 9" ;;
         NOTFROZEN) report fail "2 批次已冻结" "${fz_cell} 当前状态为「${fz_status:-未知}」" "Phase 9" ;;
         *)         report fail "2 批次已冻结" "冻结清单中没有覆盖第${CHAPTER}章的批次" "Phase 8" ;;
     esac
@@ -193,22 +191,22 @@ parse_hard_logic() {
         /^[[:space:]]*\|[[:space:]\-:|]+\|[[:space:]]*$/ { next }
         !/^[[:space:]]*\|/ { next }
         {
-            cond = ""
-            for (i = 2; i < NF; i++) { if (trim($i) ~ /硬逻辑/) cond = trim($i) }
-            if (cond == "") next
-            verdict = ""
-            for (i = 2; i < NF; i++) {
-                c = trim($i)
-                if (c ~ /通过/ && c !~ /硬逻辑/) { verdict = c; break }
+            for (i = 2; i < NF; i++) if (trim($i) ~ /^(无硬逻辑矛盾|人工介入节点已完成)$/) break
+            if (i >= NF) next
+            verdict = trim($(i+1))
+            approved = (verdict ~ /^(通过|(☑|✅|\[[xX]\]|√)[[:space:]]*通过([[:space:]]*\/[[:space:]]*(☐|\[ \])[[:space:]]*未通过)?)$/)
+            if (trim($i) == "人工介入节点已完成") {
+                if (!approved) { result = "PENDING"; exit }
+                next
             }
-            if (verdict ~ /(☑|☒|✅|\[[xX]\]|√)[[:space:]]*未通过/) { printf "FAILED\t%s\n", verdict; exit }
-            if (verdict ~ /(☑|✅|\[[xX]\]|√)[[:space:]]*通过/)     { printf "PASSED\t%s\n", verdict; exit }
-            if (verdict ~ /☐/ || verdict ~ /\[[[:space:]]\]/)       { printf "UNCHECKED\t%s\n", verdict; exit }
-            if (verdict ~ /未通过/)                                  { printf "FAILED\t%s\n", verdict; exit }
-            if (verdict ~ /通过/)                                    { printf "PASSED\t%s\n", verdict; exit }
-            printf "UNKNOWN\t%s\n", verdict
+            if (approved) { result = "PASSED"; logic = verdict; next }
+            logic = verdict
+            if (verdict ~ /(☑|☒|✅|\[[xX]\]|√)[[:space:]]*未通过|^(未|不)通过$/) result = "FAILED"
+            else if (verdict ~ /☐|\[ \]/) result = "UNCHECKED"
+            else result = "UNKNOWN"
             exit
         }
+        END { if (result) printf "%s\t%s\n", result, logic }
     ' "$1"
 }
 
@@ -217,6 +215,7 @@ if [[ -f "$MASTER_FILE" ]]; then
     IFS=$'\t' read -r hl_code hl_cell <<< "${hl_out:-NOSECTION}"
     case "${hl_code:-NOSECTION}" in
         PASSED)    report pass "3 硬逻辑已关闭" "冻结检查「无硬逻辑矛盾」= ${hl_cell}" ;;
+        PENDING)   report fail "3 冻结检查" "人工介入节点尚未确认通过" "Phase 9" ;;
         FAILED)    report fail "3 硬逻辑已关闭" "冻结检查「无硬逻辑矛盾」判定为未通过" "Phase 9" ;;
         UNCHECKED) report fail "3 硬逻辑已关闭" "冻结检查表未勾选（仍是模板状态）" "Phase 9" ;;
         UNKNOWN)   report fail "3 硬逻辑已关闭" "冻结检查判定单元格无法识别：${hl_cell}" "Phase 9" ;;
@@ -229,34 +228,42 @@ fi
 # ---------------------------------------------------------------------------
 # 门控 4：当前章细纲存在（大纲/批次细纲/ 中覆盖该章且写到该章的文件）
 # ---------------------------------------------------------------------------
-if [[ -d "$BATCH_DIR" ]]; then
-    hit_file=""
-    covering_file=""
-    shopt -s nullglob
-    for f in "$BATCH_DIR"/*.md; do
-        base=$(basename "$f")
-        range=$(printf '%s' "$base" | grep -oE '第[[:space:]]*[0-9]+([-–—][0-9]+)?[[:space:]]*章' | head -1 || true)
-        [[ -z "$range" ]] && continue
-        lo=$(printf '%s' "$range" | grep -oE '[0-9]+' | head -1)
-        hi=$(printf '%s' "$range" | grep -oE '[0-9]+' | tail -1)
-        [[ -z "$lo" ]] && continue
-        (( lo > hi )) && { t="$lo"; lo="$hi"; hi="$t"; }
-        if (( CHAPTER >= lo && CHAPTER <= hi )); then
-            covering_file="$base"
-            if grep -qE "第[[:space:]]*0*${CHAPTER}[[:space:]]*章" "$f"; then
-                hit_file="$base"
-                break
-            fi
-        fi
-    done
-    shopt -u nullglob
+has_chapter_entry() {
+    awk -v ch="$CHAPTER" '
+        NR == 1 { sub(/^\357\273\277/, "") }
+        /^[[:space:]]*#+[[:space:]]*第[[:space:]]*[0-9]+[[:space:]]*章/ {
+            match($0, /[0-9]+/)
+            inside = (substr($0, RSTART, RLENGTH) + 0 == ch + 0)
+            match($0, /#+/); level = RLENGTH
+            next
+        }
+        inside && /^[[:space:]]*#/ {
+            match($0, /#+/)
+            if (RLENGTH <= level) inside = 0
+            next
+        }
+        inside && !/^[[:space:]]*($|>|---|<!--|([-*][[:space:]]*)?(待填|待定|待补充)[[:space:]]*$)/ { found = 1; exit }
+        END { exit !found }
+    ' "$1"
+}
 
+if [[ "$fz_code" != FROZEN ]]; then
+    report pending "4 当前章细纲存在" "待第 2 项确定冻结版本后复核"
+elif [[ -d "$BATCH_DIR" ]]; then
+    hit_file=""
+    for f in "$BATCH_DIR"/*.md; do
+        base=${f##*/}
+        [[ "$base" =~ ^第([0-9]+)((-|–|—)([0-9]+))?章_[vV]([0-9]+)\.md$ ]] || continue
+        # Chapter numbers in filenames are padded decimals, including 008 and 009.
+        lo=$((10#${BASH_REMATCH[1]}))
+        hi=$((10#${BASH_REMATCH[4]:-$lo}))
+        [[ "$lo" == "$fz_lo" && "$hi" == "$fz_hi" && "${BASH_REMATCH[5]}" == "$fz_version" ]] || continue
+        if has_chapter_entry "$f"; then hit_file="$base"; break; fi
+    done
     if [[ -n "$hit_file" ]]; then
-        report pass "4 当前章细纲存在" "大纲/批次细纲/${hit_file}"
-    elif [[ -n "$covering_file" ]]; then
-        report fail "4 当前章细纲存在" "${covering_file} 覆盖本章但正文里没有第${CHAPTER}章条目" "Phase 8"
+        report pass "4 当前章细纲存在" "大纲/批次细纲/$hit_file"
     else
-        report fail "4 当前章细纲存在" "大纲/批次细纲/ 下没有覆盖第${CHAPTER}章的细纲文件" "Phase 8"
+        report fail "4 当前章细纲存在" "找不到 $fz_cell V$fz_version 对应文件或第${CHAPTER}章的独立标题及内容" "Phase 8"
     fi
 else
     report fail "4 当前章细纲存在" "缺少 大纲/批次细纲/ 目录" "Phase 8"
@@ -266,22 +273,27 @@ fi
 # 门控 5：续写项目 Frozen_Canon 非空（新书项目不适用）
 # ---------------------------------------------------------------------------
 IS_CONTINUATION=0
-[[ -f "$DNA_FILE" ]] && IS_CONTINUATION=1
-[[ -f "$CANON_FILE" ]] && IS_CONTINUATION=1
-if [[ -f "$SESSION_FILE" ]] && grep -qE 'Continuation_Mode[^[:alnum:]]*(开启|启用|是|true|True|TRUE)' "$SESSION_FILE"; then
+MODE_FILE="$WORKSPACE/.novel-mode"
+[[ -f "$DNA_FILE" || -f "$CANON_FILE" ]] && IS_CONTINUATION=1
+if [[ -f "$MODE_FILE" ]] && grep -qi 'continuation' "$MODE_FILE"; then IS_CONTINUATION=1; fi
+if [[ -f "$SESSION_FILE" ]] && grep -qiE 'Continuation_Mode[^[:alnum:]_]*(开启|启用|是|true|active|paused)' "$SESSION_FILE"; then
     IS_CONTINUATION=1
 fi
 
 count_canon_rows() {
     awk -F'|' '
-        function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
-        /^[[:space:]]*\|[[:space:]\-:|]+\|[[:space:]]*$/ { next }
-        !/^[[:space:]]*\|/ { next }
+        function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
+        /^[[:space:]]*#/ { inside = (tolower($0) ~ /frozen_canon/); content = 0; next }
+        !inside || !/^[[:space:]]*\|/ || /^[[:space:]]*\|[[:space:]\-:|]+\|[[:space:]]*$/ { next }
         {
             first = trim($2)
-            if (first == "") next
-            if (first ~ /条目编号|编号|类型|序号/) next
-            if (first ~ /^[-—–]+$/) next
+            if (first ~ /编号|序号|^[iI][dD]$/) {
+                content = 0
+                for (i = 3; i <= NF; i++) if (trim($i) == "内容") content = i
+                next
+            }
+            if (!content || content > NF || first ~ /^((-|—|–)+|待填)?$/) next
+            if (trim($content) ~ /^((-|—|–)+|待填|待定|待确认)?$/) next
             n++
         }
         END { printf "%d\n", n + 0 }
@@ -294,7 +306,9 @@ elif [[ ! -f "$CANON_FILE" ]]; then
     report fail "5 Frozen_Canon 非空" "续写项目缺少 设定/不可改动清单.md" "CP3"
 else
     canon_rows=$(count_canon_rows "$CANON_FILE")
-    if [[ "${canon_rows:-0}" -gt 0 ]]; then
+    if [[ -f "$SESSION_FILE" ]] && grep -qiE 'Frozen_Canon_Confirmed[^[:alnum:]_]*(false|否)' "$SESSION_FILE"; then
+        report fail "5 Frozen_Canon 非空" "会话记录显示不可改动清单尚未确认" "CP3"
+    elif [[ "${canon_rows:-0}" -gt 0 ]]; then
         report pass "5 Frozen_Canon 非空" "不可改动清单 ${canon_rows} 条"
     else
         report fail "5 Frozen_Canon 非空" "不可改动清单为空（CP3 未完成）" "CP3"
@@ -304,7 +318,7 @@ fi
 echo ""
 echo "========================================"
 if [[ "$FAILED" -eq 0 ]]; then
-    echo "结果: 5 项前置全部满足，第${CHAPTER}章可进入正文 -> exit 0"
+    echo "结果: 5 项文件检查通过，核实人工裁决后第${CHAPTER}章可进入正文 -> exit 0"
     exit 0
 fi
 
@@ -320,8 +334,3 @@ echo "结果: 门控未通过，不得生成第${CHAPTER}章正文 -> exit 1"
 echo "应返回: $phases"
 echo "提示: 不要用占位正文绕过门控，先补齐上面标为未通过的项。"
 exit 1
-
-
-
-
-
